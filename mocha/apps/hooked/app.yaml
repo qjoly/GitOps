@@ -46,6 +46,14 @@ spec:
               url: https://api.githubcopilot.com/mcp/
               headers:
                 Authorization: { fromEnv: GITHUB_MCP_AUTHORIZATION }
+            # Google Calendar, the same account and OAuth client hermes-carolyn uses
+            # (kv/hermes-carolyn). Served by the calendar-mcp Deployment in this
+            # namespace (manifests/calendar-mcp.yaml): no pod-local sidecar here, so it
+            # is reached over the Service, and the NetworkPolicy there keeps the port
+            # private because legacy streamable HTTP has no MCP-level auth.
+            calendar:
+              type: http
+              url: http://calendar-mcp.hooked.svc.cluster.local:8083/mcp
           # Sessions act on GitHub as the unetassedecafe bot only (gh, git push, PRs),
           # as Hermes does: GH_TOKEN is the only GitHub credential in the pod.
           secrets:
