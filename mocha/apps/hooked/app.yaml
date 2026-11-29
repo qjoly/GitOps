@@ -19,33 +19,47 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: hooked
-  source:
+  sources:
     # The chart is not published to a Helm repo, only shipped in the source tree.
-    repoURL: https://github.com/qjoly/hooked.git
-    targetRevision: main
-    path: deploy/helm/hooked
-    helm:
-      releaseName: hooked
-      values: |
-        image:
-          tag: latest
-          pullPolicy: Always
-        persistence:
-          storageClass: openebs-lvmpv
-          size: 20Gi
-        # Mistral subscription sign-in for pi. The sign-in itself is done once in the pod
-        # (kubectl exec -it deploy/hooked -- pi, then /login): pi auth login ignores extensions.
-        pi:
-          packages:
-            - git:github.com/5omeOtherGuy/pi-mistral-subscription@v0.3.0
-        git:
-          name: Quentin JOLY
-          email: quentinj@une-pause-cafe.fr
-        ingress:
-          enabled: true
-          className: traefik-internal
-          hosts:
-            - host: hooked.nb.mocha.thoughtless.eu
-              paths:
-                - path: /
-                  pathType: Prefix
+    - repoURL: https://github.com/qjoly/hooked.git
+      targetRevision: main
+      path: deploy/helm/hooked
+      helm:
+        releaseName: hooked
+        values: |
+          image:
+            tag: latest
+            pullPolicy: Always
+          persistence:
+            storageClass: openebs-lvmpv
+            size: 20Gi
+          # Mistral subscription sign-in for pi. The sign-in itself is done once in the pod
+          # (kubectl exec -it deploy/hooked -- pi, then /login): pi auth login ignores extensions.
+          pi:
+            packages:
+              - git:github.com/5omeOtherGuy/pi-mistral-subscription@v0.3.0
+          # GitHub's hosted MCP server, as the unetassedecafe bot. The header comes from
+          # the hooked Secret (manifests/externalsecret.yaml, kv/hooked).
+          mcpServers:
+            github:
+              type: http
+              url: https://api.githubcopilot.com/mcp/
+              headers:
+                Authorization: { fromEnv: GITHUB_MCP_AUTHORIZATION }
+          secrets:
+            env:
+              GITHUB_MCP_AUTHORIZATION: { secret: hooked, key: github_mcp_authorization }
+          git:
+            name: Quentin JOLY
+            email: quentinj@une-pause-cafe.fr
+          ingress:
+            enabled: true
+            className: traefik-internal
+            hosts:
+              - host: hooked.nb.mocha.thoughtless.eu
+                paths:
+                  - path: /
+                    pathType: Prefix
+    - repoURL: https://github.com/qjoly/gitops.git
+      targetRevision: HEAD
+      path: mocha/apps/hooked/manifests
