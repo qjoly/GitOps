@@ -1,0 +1,182 @@
+---
+# Google Calendar for hooked's sessions, published over streamable HTTP as an
+# MCP server (mcpServers.calendar in app.yaml). It is a Deployment of its own
+# and not a sidecar: the chart (github.com/qjoly/hooked) has no extraContainers
+# hook, so the only way in is a Service.
+#
+# Same image, flags and credential layout as hermes-carolyn's calendar-mcp
+# sidecar. The one difference is the bind address: as a sidecar it can stay on
+# the 127.0.0.1 that legacy streamable HTTP defaults to, but another pod has to
+# reach it, so WORKSPACE_MCP_HOST is 0.0.0.0. Without MCP_ENABLE_OAUTH21 the
+# server has no auth of its own — whoever can dial 8083 acts as the Google
+# account — so the CiliumNetworkPolicy at the bottom of this file is the whole
+# access control: the hooked pod, and the kubelet's probes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: calendar-mcp
+  labels:
+    app.kubernetes.io/name: calendar-mcp
+spec:
+  replicas: 1
+  # The credentials dir is an emptyDir seeded on start: never two pods at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: calendar-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: calendar-mcp
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # workspace-mcp reads <email>.json from its credentials dir and writes
+        # refreshed tokens back, so the Secret is copied to a writable emptyDir
+        # (as the image's `app` user, uid 1000, so the 0600 file stays readable).
+        - name: seed-calendar-creds
+          image: docker.io/library/busybox:1.38
+          command:
+            - sh
+            - -c
+            - install -m 600 /seed/credentials.json "/store/${USER_GOOGLE_EMAIL}.json"
+          env:
+            - name: USER_GOOGLE_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: hooked-calendar-mcp
+                  key: user_google_email
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: calendar-seed
+              mountPath: /seed
+              readOnly: true
+            - name: calendar-creds
+              mountPath: /store
+      containers:
+        - name: calendar-mcp
+          image: ghcr.io/taylorwilsdon/google_workspace_mcp:2.8.0
+          # The image's entrypoint is `sh -c`
+          args:
+            - exec /app/.venv/bin/python main.py --transport streamable-http --single-user --tools calendar
+          env:
+            - name: WORKSPACE_MCP_PORT
+              value: "8083"
+            - name: WORKSPACE_MCP_CREDENTIALS_DIR
+              value: /app/store_creds
+            # Not the loopback default: the client is the hooked pod. See the
+            # header comment — the NetworkPolicy below takes over what loopback
+            # would otherwise have given for free.
+            - name: WORKSPACE_MCP_HOST
+              value: 0.0.0.0
+            - name: USER_GOOGLE_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: hooked-calendar-mcp
+                  key: user_google_email
+            - name: GOOGLE_OAUTH_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: hooked-calendar-mcp
+                  key: google_oauth_client_id
+            - name: GOOGLE_OAUTH_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hooked-calendar-mcp
+                  key: google_oauth_client_secret
+          ports:
+            - name: http
+              containerPort: 8083
+          # /health answers as soon as the process listens; /health/ready also
+          # checks the OAuth storage the server would use, and is a no-op in
+          # single-user mode.
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: calendar-creds
+              mountPath: /app/store_creds
+      volumes:
+        - name: calendar-seed
+          secret:
+            secretName: hooked-calendar-mcp
+            items:
+              - key: credentials.json
+                path: credentials.json
+        - name: calendar-creds
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: calendar-mcp
+  labels:
+    app.kubernetes.io/name: calendar-mcp
+spec:
+  selector:
+    app.kubernetes.io/name: calendar-mcp
+  ports:
+    - port: 8083
+      targetPort: http
+      protocol: TCP
+---
+# The hooked namespace has no default-deny (only hermes-carolyn guards itself),
+# so this policy is what keeps the unauthenticated MCP port private: adding an
+# ingress section isolates the endpoint, and nothing but the hooked pod and the
+# kubelet's probes may open a connection to it.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: calendar-mcp-ingress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: calendar-mcp
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: hooked
+            app.kubernetes.io/name: hooked
+      toPorts:
+        - ports:
+            - port: "8083"
+              protocol: TCP
+    # Kubelet readiness and liveness probes.
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8083"
+              protocol: TCP

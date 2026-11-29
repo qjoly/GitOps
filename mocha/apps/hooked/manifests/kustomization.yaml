@@ -3,6 +3,8 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: hooked
 resources:
+  - calendar-mcp-externalsecret.yaml
+  - calendar-mcp.yaml
   - externalsecret.yaml
   - rbac.yaml
   - sbx-configmap.yaml
