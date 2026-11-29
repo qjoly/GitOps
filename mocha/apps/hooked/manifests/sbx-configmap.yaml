@@ -1,8 +1,9 @@
 ---
 # sbx for hooked's sessions: the CLI (a copy of mocha/apps/sandboxes/sbx, keep in sync), an
 # in-cluster kubeconfig (the pod's service account token, no secret in here), and the skill for
-# Claude and pi. Mounted by the chart's extraVolumes (app.yaml). The service account may only
-# create sandboxes and exec into them (mocha/apps/sandboxes/manifests/rbac.yaml).
+# Claude and pi. Mounted by the chart's extraVolumes (app.yaml). The service account may create
+# sandboxes and exec into them (mocha/apps/sandboxes/manifests/rbac.yaml), and read the whole
+# cluster except Secrets (manifests/rbac.yaml) — the same kubeconfig serves a plain `kubectl get`.
 apiVersion: v1
 kind: ConfigMap
 metadata:
