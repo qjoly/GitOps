@@ -67,8 +67,9 @@ spec:
             GIT_CONFIG_VALUE_3: 176228475+unetassedecafe@users.noreply.github.com
             SBX_KUBECONFIG: /etc/hooked/sbx/kubeconfig
           # Sandboxes (sbx) for heavier tests: the service account token is mounted, and it may
-          # only create sandboxes and exec into them (mocha/apps/sandboxes/manifests/rbac.yaml).
-          # The CLI, its kubeconfig and the skill come from manifests/sbx-configmap.yaml.
+          # create sandboxes and exec into them (mocha/apps/sandboxes/manifests/rbac.yaml) plus
+          # read the cluster without its Secrets (manifests/rbac.yaml). The CLI, its kubeconfig
+          # and the skill come from manifests/sbx-configmap.yaml.
           serviceAccount:
             automountToken: true
           extraVolumes:

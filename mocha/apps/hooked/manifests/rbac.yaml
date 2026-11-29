@@ -1,0 +1,109 @@
+---
+# Read-only cluster access for hooked's sessions: an agent debugging the
+# cluster (`kubectl get pods -A`, `describe`, `logs`, `top`) uses the pod's own
+# service account, so that account gets get/list/watch cluster-wide.
+#
+# Secrets are the one resource left out. The Vault root token and the unseal
+# keys of every cluster sit in a Secret (bank-vaults' `vault-unseal-keys`), so a
+# session that could read them would own the lab's Vault without ever being
+# asked for it. Vault is reached through its own CLI, not through kubectl.
+#
+# RBAC has no deny rule, so "everything minus secrets" cannot be written as one
+# wildcard: the core group, where Secrets live, is enumerated and every other
+# API group is wildcarded. Consequence: a CRD group added to the cluster later
+# stays unreadable until it is listed here. Regenerate the list with:
+#   kubectl get --raw /apis | jq -r '.groups[].name'
+#
+# Write verbs stay out on purpose: creating a sandbox and exec'ing into it is
+# the namespaced Role in mocha/apps/sandboxes/manifests/rbac.yaml.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: hooked-readonly
+rules:
+  - apiGroups: [""]
+    resources:
+      - componentstatuses
+      - configmaps
+      - endpoints
+      - events
+      - limitranges
+      - namespaces
+      - nodes
+      - persistentvolumeclaims
+      - persistentvolumes
+      - pods
+      - pods/log
+      - podtemplates
+      - replicationcontrollers
+      - resourcequotas
+      - serviceaccounts
+      - services
+    verbs: ["get", "list", "watch"]
+  # The built-in groups.
+  - apiGroups:
+      - admissionregistration.k8s.io
+      - apiextensions.k8s.io
+      - apiregistration.k8s.io
+      - apps
+      - authentication.k8s.io
+      - authorization.k8s.io
+      - autoscaling
+      - batch
+      - certificates.k8s.io
+      - coordination.k8s.io
+      - discovery.k8s.io
+      - events.k8s.io
+      - flowcontrol.apiserver.k8s.io
+      - networking.k8s.io
+      - node.k8s.io
+      - policy
+      - rbac.authorization.k8s.io
+      - resource.k8s.io
+      - scheduling.k8s.io
+      - storage.k8s.io
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+  # The CRD groups this lab runs.
+  - apiGroups:
+      - acme.cert-manager.io
+      - agents.x-k8s.io
+      - aquasecurity.github.io
+      - argoproj.io
+      - autopilot.k0sproject.io
+      - cert-manager.io
+      - cilium.io
+      - clickhouse.altinity.com
+      - dex.coreos.com
+      - external-secrets.io
+      - externaldns.k8s.io
+      - extensions.agents.x-k8s.io
+      - generators.external-secrets.io
+      - helm.k0sproject.io
+      - hub.traefik.io
+      - local.openebs.io
+      - metrics.k8s.io
+      - monitoring.coreos.com
+      - netbird.io
+      - opentelemetry.io
+      - resources.signoz.io
+      - snapshot.storage.k8s.io
+      - traefik.io
+      - vault.banzaicloud.com
+      - volsync.backube
+      - weebo.si.rs
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: hooked-readonly
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: hooked-readonly
+subjects:
+  - kind: ServiceAccount
+    name: hooked
+    namespace: hooked

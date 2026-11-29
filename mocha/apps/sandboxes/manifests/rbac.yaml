@@ -30,7 +30,8 @@ subjects:
   - kind: ServiceAccount
     name: sbx
     namespace: hermes-carolyn
-  # hooked's sessions (mocha/apps/hooked): this Role only, nothing cluster-wide.
+  # hooked's sessions (mocha/apps/hooked): this Role to drive sbx here, plus
+  # get/list/watch cluster-wide minus Secrets from mocha/apps/hooked/manifests/rbac.yaml.
   - kind: ServiceAccount
     name: hooked
     namespace: hooked
