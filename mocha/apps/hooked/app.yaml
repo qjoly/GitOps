@@ -46,12 +46,28 @@ spec:
               url: https://api.githubcopilot.com/mcp/
               headers:
                 Authorization: { fromEnv: GITHUB_MCP_AUTHORIZATION }
+          # Sessions act on GitHub as the unetassedecafe bot only (gh, git push, PRs),
+          # as Hermes does: GH_TOKEN is the only GitHub credential in the pod.
           secrets:
             env:
               GITHUB_MCP_AUTHORIZATION: { secret: hooked, key: github_mcp_authorization }
+              GH_TOKEN: { secret: hooked, key: github_token }
+          # git config through env, so no token is ever written to a .git/config, and
+          # it wins over the .gitconfig left on the PVC. The empty helper drops any
+          # helper configured there.
+          env:
+            GIT_CONFIG_COUNT: "4"
+            GIT_CONFIG_KEY_0: credential.https://github.com.helper
+            GIT_CONFIG_VALUE_0: ""
+            GIT_CONFIG_KEY_1: credential.https://github.com.helper
+            GIT_CONFIG_VALUE_1: '!f() { test "$1" = get && echo username=unetassedecafe && echo "password=$GH_TOKEN"; }; f'
+            GIT_CONFIG_KEY_2: user.name
+            GIT_CONFIG_VALUE_2: unetassedecafe
+            GIT_CONFIG_KEY_3: user.email
+            GIT_CONFIG_VALUE_3: 176228475+unetassedecafe@users.noreply.github.com
           git:
-            name: Quentin JOLY
-            email: quentinj@une-pause-cafe.fr
+            name: unetassedecafe
+            email: 176228475+unetassedecafe@users.noreply.github.com
           ingress:
             enabled: true
             className: traefik-internal
