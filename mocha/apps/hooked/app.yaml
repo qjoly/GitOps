@@ -1,0 +1,46 @@
+# hooked: dashboard that drives Claude Code sessions (github.com/qjoly/hooked).
+# NetBird-only: it has no authentication and its sessions run commands, so it
+# is served by traefik-internal on the *.nb wildcard and never in public DNS.
+# Claude signs in once with `kubectl -n hooked exec -it deploy/hooked -- claude`
+# then /login; the credentials stay on the PVC.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hooked
+  namespace: argocd
+spec:
+  project: default
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - CreateNamespace=true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hooked
+  source:
+    # The chart is not published to a Helm repo, only shipped in the source tree.
+    repoURL: https://github.com/qjoly/hooked.git
+    targetRevision: main
+    path: deploy/helm/hooked
+    helm:
+      releaseName: hooked
+      values: |
+        image:
+          tag: latest
+          pullPolicy: Always
+        persistence:
+          storageClass: openebs-lvmpv
+          size: 20Gi
+        git:
+          name: Quentin JOLY
+          email: quentinj@une-pause-cafe.fr
+        ingress:
+          enabled: true
+          className: traefik-internal
+          hosts:
+            - host: hooked.nb.mocha.thoughtless.eu
+              paths:
+                - path: /
+                  pathType: Prefix
