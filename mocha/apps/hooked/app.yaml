@@ -33,6 +33,11 @@ spec:
         persistence:
           storageClass: openebs-lvmpv
           size: 20Gi
+        # Mistral subscription sign-in for pi. The sign-in itself is done once in the pod
+        # (kubectl exec -it deploy/hooked -- pi, then /login): pi auth login ignores extensions.
+        pi:
+          packages:
+            - git:github.com/5omeOtherGuy/pi-mistral-subscription@v0.3.0
         git:
           name: Quentin JOLY
           email: quentinj@une-pause-cafe.fr
