@@ -65,6 +65,22 @@ spec:
             GIT_CONFIG_VALUE_2: unetassedecafe
             GIT_CONFIG_KEY_3: user.email
             GIT_CONFIG_VALUE_3: 176228475+unetassedecafe@users.noreply.github.com
+            SBX_KUBECONFIG: /etc/hooked/sbx/kubeconfig
+          # Sandboxes (sbx) for heavier tests: the service account token is mounted, and it may
+          # only create sandboxes and exec into them (mocha/apps/sandboxes/manifests/rbac.yaml).
+          # The CLI, its kubeconfig and the skill come from manifests/sbx-configmap.yaml.
+          serviceAccount:
+            automountToken: true
+          extraVolumes:
+            - name: sbx
+              configMap:
+                name: hooked-sbx
+                defaultMode: 0755
+          extraVolumeMounts:
+            - { name: sbx, mountPath: /usr/local/bin/sbx, subPath: sbx, readOnly: true }
+            - { name: sbx, mountPath: /etc/hooked/sbx/kubeconfig, subPath: kubeconfig, readOnly: true }
+            - { name: sbx, mountPath: /home/hooked/.claude/skills/sbx/SKILL.md, subPath: SKILL.md, readOnly: true }
+            - { name: sbx, mountPath: /home/hooked/.agents/skills/sbx/SKILL.md, subPath: SKILL.md, readOnly: true }
           git:
             name: unetassedecafe
             email: 176228475+unetassedecafe@users.noreply.github.com

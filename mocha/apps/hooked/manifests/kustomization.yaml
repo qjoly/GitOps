@@ -4,3 +4,4 @@ kind: Kustomization
 namespace: hooked
 resources:
   - externalsecret.yaml
+  - sbx-configmap.yaml
