@@ -104,7 +104,7 @@ data:
     def get_active_alerts():
         """SigNoz rules are not scoped to a cluster. A rule carrying a `cluster`
         label is attributed to it; everything else is treated as global."""
-        resp = session.get(f"{SIGNOZ_URL}/api/v1/rules", timeout=15)
+        resp = session.get(f"{SIGNOZ_URL}/api/v3/rules", timeout=15)
         resp.raise_for_status()
         alerts = []
         for rule in resp.json()["data"]["rules"]:
