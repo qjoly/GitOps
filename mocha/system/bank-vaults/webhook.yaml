@@ -13,7 +13,7 @@ spec:
     targetRevision: 1.23.1
     helm:
       values: |
-        replicaCount: 2
+        replicaCount: 1
         env:
           VAULT_ADDR_ALLOWLIST: "https://vault.bank-vaults:8200,https://vault.bank-vaults.svc:8200,https://vault.bank-vaults.svc.cluster.local:8200"
         resources:
