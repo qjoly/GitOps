@@ -1,8 +1,9 @@
 ---
 # Grafana (mocha) for hooked's sessions, read-only: same image, flags and Viewer
 # token as hermes-carolyn's grafana-mcp sidecar. A Deployment of its own for the
-# same reason as calendar-mcp (no sidecar hook in the chart); the server has no
-# auth, so the CiliumNetworkPolicy below is the access control.
+# same reason as calendar-mcp (no sidecar hook in the chart). Callers need the
+# bearer token from kv/hooked grafana_mcp_token, and the CiliumNetworkPolicy
+# below only lets the hooked pod in.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -35,6 +36,12 @@ spec:
             - streamable-http
             - --address
             - 0.0.0.0:8084
+            # Only loopback Host headers are accepted by default.
+            - --allowed-hosts
+            - grafana-mcp.hooked.svc.cluster.local:8084,grafana-mcp.hooked.svc:8084,grafana-mcp:8084
+            # Separate listener, outside Host validation, for the kubelet probes.
+            - --healthz-address
+            - 0.0.0.0:8085
             - --disable-write
             - --enabled-tools
             - search,datasource,loki,alerting,dashboard,folder,navigation,annotations,sql
@@ -46,18 +53,25 @@ spec:
                 secretKeyRef:
                   name: hooked-grafana-mcp
                   key: grafana_token
+            - name: MCP_GRAFANA_SERVER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: hooked-grafana-mcp
+                  key: server_token
           ports:
             - name: http
               containerPort: 8084
+            - name: healthz
+              containerPort: 8085
           readinessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: healthz
             periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: healthz
             initialDelaySeconds: 10
             periodSeconds: 20
           resources:
@@ -110,5 +124,5 @@ spec:
         - host
       toPorts:
         - ports:
-            - port: "8084"
+            - port: "8085"
               protocol: TCP
