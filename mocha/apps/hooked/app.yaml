@@ -65,9 +65,10 @@ spec:
             # client finishes a handshake). So npx runs the pinned version inside
             # the hooked pod at each session start — cached in ~/.npm after the
             # first — and there is no Deployment and no listening port to guard.
-            # config.toml and the two passwords come from the email-mcp Secret the
-            # chart mounts under /etc/hooked/secrets (see `secrets.files` below and
-            # manifests/email-mcp-externalsecret.yaml); read_only in that config.toml
+            # config.toml comes from the email-mcp Secret the chart mounts under
+            # /etc/hooked/secrets (see `secrets.files` below and
+            # manifests/email-mcp-externalsecret.yaml), the passwords from env: pi
+            # skips any server with a { file } reference. read_only in that config.toml
             # is what keeps sends and mailbox writes off the surface, since the
             # chart's mcpServers takes no tool filter. XDG_CONFIG_HOME is set for
             # this server only, so the rest of the session does not follow it.
@@ -76,8 +77,8 @@ spec:
               args: [-y, "@codefuturist/email-mcp@0.6.0", stdio]
               env:
                 XDG_CONFIG_HOME: /etc/hooked/secrets
-                MAIL_PASSWORD_CATCHALL: { file: /etc/hooked/secrets/email-mcp/mail_password }
-                MAIL_PASSWORD_QUENTINJ: { file: /etc/hooked/secrets/email-mcp/mail_password_quentinj }
+                MAIL_PASSWORD_CATCHALL: { fromEnv: MAIL_PASSWORD_CATCHALL }
+                MAIL_PASSWORD_QUENTINJ: { fromEnv: MAIL_PASSWORD_QUENTINJ }
             # Home Assistant's built-in MCP server, same token as hermes-carolyn; only
             # entities exposed to Assist are reachable.
             homeassistant:
@@ -99,8 +100,10 @@ spec:
               GH_TOKEN: { secret: hooked, key: github_token }
               HA_MCP_AUTHORIZATION: { secret: hooked, key: ha_mcp_authorization }
               GRAFANA_MCP_AUTHORIZATION: { secret: hooked, key: grafana_mcp_authorization }
-            # The whole Secret read-only at /etc/hooked/secrets/email-mcp: the
-            # config.toml and the passwords the email server above reads.
+              MAIL_PASSWORD_CATCHALL: { secret: email-mcp, key: mail_password }
+              MAIL_PASSWORD_QUENTINJ: { secret: email-mcp, key: mail_password_quentinj }
+            # The whole Secret read-only at /etc/hooked/secrets/email-mcp, for the
+            # config.toml the email server above reads.
             files:
               - email-mcp
           # git config through env, so no token is ever written to a .git/config, and
