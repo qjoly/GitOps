@@ -78,12 +78,20 @@ spec:
                 XDG_CONFIG_HOME: /etc/hooked/secrets
                 MAIL_PASSWORD_CATCHALL: { file: /etc/hooked/secrets/email-mcp/mail_password }
                 MAIL_PASSWORD_QUENTINJ: { file: /etc/hooked/secrets/email-mcp/mail_password_quentinj }
+            # Home Assistant's built-in MCP server, same token as hermes-carolyn; only
+            # entities exposed to Assist are reachable.
+            homeassistant:
+              type: http
+              url: https://home.thoughtless.eu/api/mcp
+              headers:
+                Authorization: { fromEnv: HA_MCP_AUTHORIZATION }
           # Sessions act on GitHub as the unetassedecafe bot only (gh, git push, PRs),
           # as Hermes does: GH_TOKEN is the only GitHub credential in the pod.
           secrets:
             env:
               GITHUB_MCP_AUTHORIZATION: { secret: hooked, key: github_mcp_authorization }
               GH_TOKEN: { secret: hooked, key: github_token }
+              HA_MCP_AUTHORIZATION: { secret: hooked, key: ha_mcp_authorization }
             # The whole Secret read-only at /etc/hooked/secrets/email-mcp: the
             # config.toml and the passwords the email server above reads.
             files:
