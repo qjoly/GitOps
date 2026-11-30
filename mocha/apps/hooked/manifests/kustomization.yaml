@@ -5,6 +5,7 @@ namespace: hooked
 resources:
   - calendar-mcp-externalsecret.yaml
   - calendar-mcp.yaml
+  - email-mcp-externalsecret.yaml
   - externalsecret.yaml
   - rbac.yaml
   - sbx-configmap.yaml
