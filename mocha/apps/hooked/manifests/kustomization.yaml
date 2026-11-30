@@ -7,5 +7,7 @@ resources:
   - calendar-mcp.yaml
   - email-mcp-externalsecret.yaml
   - externalsecret.yaml
+  - grafana-mcp-externalsecret.yaml
+  - grafana-mcp.yaml
   - rbac.yaml
   - sbx-configmap.yaml
