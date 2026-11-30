@@ -11,7 +11,7 @@ matomo:
   storage: 5Gi
   resources:
     requests:
-      cpu: 100m
+      cpu: 50m
       memory: 256Mi
     limits:
       memory: 1Gi
@@ -23,7 +23,7 @@ db:
   user: matomo
   resources:
     requests:
-      cpu: 100m
+      cpu: 50m
       memory: 512Mi
     limits:
       memory: 1Gi

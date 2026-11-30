@@ -42,7 +42,9 @@ spec:
             source: secret
             objectName: proxyauthk8s-back-oidc
 
+          # Single node: a second replica would only share its fate.
           back:
+            replicas: 1
             redis:
               source: env
               value:
@@ -61,6 +63,9 @@ spec:
               - name: OTEL_SERVICE_NAME
                 value: proxyauthk8s
 
+          front:
+            replicas: 1
+
           metrics:
             prometheus:
               enabled: true
@@ -72,7 +77,7 @@ spec:
           agentGateway:
             enabled: true
             mode: separate
-            replicaCount: 2
+            replicaCount: 1
             tokenSecretName: proxyauthk8s-gateway-token
             # Same reason as back.env: unset, the OTLP exporter retries against
             # localhost and floods the logs.

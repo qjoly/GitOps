@@ -30,6 +30,9 @@ spec:
           image:
             tag: latest
             pullPolicy: Always
+          resources:
+            requests:
+              cpu: 150m
           persistence:
             storageClass: openebs-lvmpv
             size: 20Gi

@@ -59,7 +59,7 @@ spec:
             # No limits: CFS throttling would work against that.
             resources:
               requests:
-                cpu: 1000m
+                cpu: 300m
                 memory: 3Gi
             # Single-node openebs-lvmpv I/O stalls freeze authentik for tens of
             # seconds; default probes (3s timeout, 3 failures = ~30s) SIGKILL it
@@ -84,7 +84,7 @@ spec:
           worker:
             resources:
               requests:
-                cpu: 1000m
+                cpu: 200m
                 memory: 2Gi
           postgresql:
             enabled: true
@@ -96,7 +96,7 @@ spec:
             primary:
               resources:
                 requests:
-                  cpu: 500m
+                  cpu: 200m
                   memory: 2Gi
               persistence:
                 enabled: true
