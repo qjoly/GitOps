@@ -89,6 +89,8 @@ spec:
             grafana:
               type: http
               url: http://grafana-mcp.hooked.svc.cluster.local:8084/mcp
+              headers:
+                Authorization: { fromEnv: GRAFANA_MCP_AUTHORIZATION }
           # Sessions act on GitHub as the unetassedecafe bot only (gh, git push, PRs),
           # as Hermes does: GH_TOKEN is the only GitHub credential in the pod.
           secrets:
@@ -96,6 +98,7 @@ spec:
               GITHUB_MCP_AUTHORIZATION: { secret: hooked, key: github_mcp_authorization }
               GH_TOKEN: { secret: hooked, key: github_token }
               HA_MCP_AUTHORIZATION: { secret: hooked, key: ha_mcp_authorization }
+              GRAFANA_MCP_AUTHORIZATION: { secret: hooked, key: grafana_mcp_authorization }
             # The whole Secret read-only at /etc/hooked/secrets/email-mcp: the
             # config.toml and the passwords the email server above reads.
             files:
