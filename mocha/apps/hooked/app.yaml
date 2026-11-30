@@ -85,6 +85,10 @@ spec:
               url: https://home.thoughtless.eu/api/mcp
               headers:
                 Authorization: { fromEnv: HA_MCP_AUTHORIZATION }
+            # Grafana (mocha), read-only, served by manifests/grafana-mcp.yaml.
+            grafana:
+              type: http
+              url: http://grafana-mcp.hooked.svc.cluster.local:8084/mcp
           # Sessions act on GitHub as the unetassedecafe bot only (gh, git push, PRs),
           # as Hermes does: GH_TOKEN is the only GitHub credential in the pod.
           secrets:
