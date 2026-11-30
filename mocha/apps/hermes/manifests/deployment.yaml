@@ -6,7 +6,8 @@ metadata:
   labels:
     app.kubernetes.io/name: hermes
 spec:
-  replicas: 1
+  # Scaled down; PVCs and secrets are kept.
+  replicas: 0
   strategy:
     type: Recreate
   selector:
