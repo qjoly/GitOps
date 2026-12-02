@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: grafana-mcp
-          image: docker.io/grafana/mcp-grafana:2.3.0
+          image: docker.io/grafana/mcp-grafana:2.5.0
           # Override the entrypoint's sse transport and address.
           args:
             - -t
