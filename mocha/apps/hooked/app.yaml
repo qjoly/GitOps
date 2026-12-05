@@ -86,6 +86,14 @@ spec:
               url: https://home.thoughtless.eu/api/mcp
               headers:
                 Authorization: { fromEnv: HA_MCP_AUTHORIZATION }
+            # Canva's hosted MCP server. No token to store: it authenticates with OAuth
+            # (dynamic client registration), so the sign-in is done once per agent inside
+            # the pod and the credentials stay on the PVC:
+            #   kubectl -n hooked exec -it deploy/hooked -- pi mcp login canva
+            #   kubectl -n hooked exec -it deploy/hooked -- claude  (then /mcp)
+            canva:
+              type: http
+              url: https://mcp.canva.com/mcp
             # Grafana (mocha), read-only, served by manifests/grafana-mcp.yaml.
             grafana:
               type: http
