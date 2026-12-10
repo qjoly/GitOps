@@ -1,6 +1,7 @@
 ---
 # Vitrine: self-hosted artifacts for LLMs (github.com/qjoly/vitrine).
-# Sign-in through authentik only; artifacts are served from a second origin.
+# Sign-in with any GitHub account through a dedicated Dex; artifacts are served
+# from a second origin. Roles are managed in Vitrine (no admin group).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -33,12 +34,9 @@ spec:
           auth:
             passwordLogin: false
           oidc:
-            issuer: https://authentik.mocha.thoughtless.eu/application/o/vitrine/
-            # Minted by authentik (Secret authentik/oidc-vitrine); not a secret.
-            clientId: Z7C39okPZWYukRi5eNZj8r1AaXlIXtXRHTDICbXQ
-            name: authentik
-            adminGroups: vitrine-admins
-            allowedGroups: vitrine-users,vitrine-admins
+            issuer: https://vitrine-dex.mocha.thoughtless.eu
+            clientId: vitrine
+            name: GitHub
             autoRedirect: true
           existingSecret: vitrine
           persistence:
@@ -53,6 +51,39 @@ spec:
                 hosts:
                   - vitrine.mocha.thoughtless.eu
                   - vitrine-content.mocha.thoughtless.eu
+    - repoURL: https://charts.dexidp.io
+      chart: dex
+      targetRevision: 0.26.0
+      helm:
+        releaseName: vitrine-dex
+        valuesObject:
+          image:
+            tag: v2.46.1
+          configSecret:
+            create: false
+            name: vitrine-dex-config
+          deploymentAnnotations:
+            reloader.stakater.com/auto: "true"
+          ingress:
+            enabled: true
+            className: traefik
+            annotations:
+              cert-manager.io/cluster-issuer: cloudflare
+            hosts:
+              - host: vitrine-dex.mocha.thoughtless.eu
+                paths:
+                  - path: /
+                    pathType: Prefix
+            tls:
+              - secretName: vitrine-dex-tls
+                hosts:
+                  - vitrine-dex.mocha.thoughtless.eu
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
     - repoURL: https://github.com/qjoly/gitops.git
       targetRevision: HEAD
       path: mocha/apps/vitrine/manifests
