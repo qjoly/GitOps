@@ -20,15 +20,17 @@ spec:
     server: https://kubernetes.default.svc
     namespace: hooked
   sources:
-    # The chart is not published to a Helm repo, only shipped in the source tree.
+    # The chart is not published to a Helm repo, only shipped in the source tree. Pinned to the
+    # same release tag as the image, so chart and image always match (build-N tags are cut from
+    # qjoly/hooked main by CI, e.g. build-1446 = the build that includes the ACP MCP forwarding).
     - repoURL: https://github.com/qjoly/hooked.git
-      targetRevision: main
+      targetRevision: build-1446
       path: deploy/helm/hooked
       helm:
         releaseName: hooked
         values: |
           image:
-            tag: latest
+            tag: "build-1446"
             pullPolicy: Always
           resources:
             requests:
