@@ -396,7 +396,7 @@ spec:
                 accessGroups:
                   - angos-users
                   - angos-admins
-              # The client secret is copied by hand from Secret oidc-vitrine to Vault kv/vitrine.
+              # authentik mints the client ID (set in the vitrine app) and the secret (copied to Vault kv/vitrine).
               - slug: vitrine
                 name: Provider for Vitrine
                 appName: Vitrine
