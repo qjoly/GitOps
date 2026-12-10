@@ -34,7 +34,8 @@ spec:
             passwordLogin: false
           oidc:
             issuer: https://authentik.mocha.thoughtless.eu/application/o/vitrine/
-            clientId: vitrine
+            # Minted by authentik (Secret authentik/oidc-vitrine); not a secret.
+            clientId: Z7C39okPZWYukRi5eNZj8r1AaXlIXtXRHTDICbXQ
             name: authentik
             adminGroups: vitrine-admins
             allowedGroups: vitrine-users,vitrine-admins
