@@ -154,12 +154,6 @@ spec:
               - name: angos-admins
                 members:
                   - github@une-pause-cafe.fr
-              # vitrine-admins become Vitrine admins at each login.
-              - name: vitrine-users
-                members: []
-              - name: vitrine-admins
-                members:
-                  - github@une-pause-cafe.fr
             oauth2Providers:
               - slug: vaultwarden
                 name: Provider for Vaultwarden
@@ -396,21 +390,6 @@ spec:
                 accessGroups:
                   - angos-users
                   - angos-admins
-              # authentik mints the client ID (set in the vitrine app) and the secret (copied to Vault kv/vitrine).
-              - slug: vitrine
-                name: Provider for Vitrine
-                appName: Vitrine
-                clientType: confidential
-                clientID: vitrine
-                redirectURIs:
-                  - https://vitrine.mocha.thoughtless.eu/auth/oidc/callback
-                scopes: [email, profile, openid]
-                subMode: user_email
-                icon: https://raw.githubusercontent.com/qjoly/vitrine/main/web/public/favicon.svg
-                secretName: oidc-vitrine
-                accessGroups:
-                  - vitrine-users
-                  - vitrine-admins
             proxyProviders:
               - slug: homepage
                 name: Homepage
