@@ -17,7 +17,7 @@ spec:
   source:
     repoURL: https://charts.signoz.io
     chart: signoz
-    targetRevision: 0.151.0
+    targetRevision: 1.0.2
     helm:
       values: |
         global:
