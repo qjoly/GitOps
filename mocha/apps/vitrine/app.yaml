@@ -46,6 +46,9 @@ spec:
             model: anthropic/claude-sonnet-5.5
             modelQuick: anthropic/claude-haiku-5.5
             modelComplex: anthropic/claude-opus-5.5
+          # Notification emails through Infomaniak; credentials in kv/vitrine smtp-url.
+          smtp:
+            from: "Vitrine <no-reply@une-pause-cafe.fr>"
           persistence:
             storageClass: openebs-lvmpv
           ingress:
