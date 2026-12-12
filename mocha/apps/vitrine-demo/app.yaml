@@ -1,0 +1,51 @@
+---
+# Public Vitrine demo: one shared account shown on the login page, a seeded showcase,
+# no AI, email, webhooks or public links. Data lives in an emptyDir and a CronJob
+# deletes the pod every night, so each day starts from the seed.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vitrine-demo
+  namespace: argocd
+spec:
+  project: default
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - CreateNamespace=true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vitrine-demo
+  sources:
+    - repoURL: https://github.com/qjoly/vitrine.git
+      targetRevision: main
+      path: deploy/helm/vitrine
+      helm:
+        releaseName: vitrine-demo
+        valuesObject:
+          image:
+            tag: latest
+            pullPolicy: Always
+          publicUrl: https://vitrine-demo.mocha.thoughtless.eu
+          contentUrl: https://vitrine-demo-content.mocha.thoughtless.eu
+          existingSecret: vitrine-demo
+          demo:
+            enabled: true
+            notice: "Everything resets every night at 03:00 (Paris time)."
+          persistence:
+            enabled: false
+          ingress:
+            enabled: true
+            className: traefik
+            annotations:
+              cert-manager.io/cluster-issuer: cloudflare
+            tls:
+              - secretName: vitrine-demo-tls
+                hosts:
+                  - vitrine-demo.mocha.thoughtless.eu
+                  - vitrine-demo-content.mocha.thoughtless.eu
+    - repoURL: https://github.com/qjoly/gitops.git
+      targetRevision: HEAD
+      path: mocha/apps/vitrine-demo/manifests
