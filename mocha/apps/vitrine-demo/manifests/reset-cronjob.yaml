@@ -1,0 +1,83 @@
+---
+# Nightly reset: deleting the pod drops its emptyDir and pulls the latest image.
+# Not `rollout restart`: ArgoCD selfHeal would revert the template annotation.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vitrine-demo-reset
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vitrine-demo-reset
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: vitrine-demo-reset
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: vitrine-demo-reset
+subjects:
+  - kind: ServiceAccount
+    name: vitrine-demo-reset
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vitrine-demo-reset
+spec:
+  schedule: "0 3 * * *"
+  timeZone: "Europe/Paris"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          serviceAccountName: vitrine-demo-reset
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: reset
+              image: registry.k8s.io/kubectl:v1.37.2
+              command: ["kubectl"]
+              args:
+                - delete
+                - pod
+                - -n
+                - vitrine-demo
+                - -l
+                - app.kubernetes.io/name=vitrine,app.kubernetes.io/instance=vitrine-demo
+                - --wait=false
+              env:
+                - name: HOME
+                  value: /tmp
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests: { cpu: "10m", memory: "32Mi" }
+                limits: { cpu: "200m", memory: "128Mi" }
+          volumes:
+            - name: tmp
+              emptyDir: {}
