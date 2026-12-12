@@ -26,7 +26,8 @@ spec:
         releaseName: vitrine-demo
         valuesObject:
           image:
-            tag: latest
+            # Tip of main; `latest` only moves on releases.
+            tag: main
             pullPolicy: Always
           publicUrl: https://vitrine-demo.mocha.thoughtless.eu
           contentUrl: https://vitrine-demo-content.mocha.thoughtless.eu
