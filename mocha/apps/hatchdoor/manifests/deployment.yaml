@@ -55,7 +55,7 @@ spec:
         # here rather than in a startup script. `chown` on an already-correct
         # volume is cheap, and OpenEBS sometimes mounts it as root.
         - name: fix-permissions
-          image: busybox:1.37
+          image: busybox:1.38
           command:
             - sh
             - -c
@@ -83,7 +83,7 @@ spec:
               mountPath: /models
       containers:
         - name: hatchdoor
-          image: battermanz/hatchdoor:2.10.0
+          image: battermanz/hatchdoor:2.10.3
           env:
             # Non-loopback bind; Hatchdoor refuses to start without the token.
             - name: HOST

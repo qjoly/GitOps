@@ -536,7 +536,7 @@ spec:
               mountPath: /home/node/.config/email-mcp
               readOnly: true
         - name: github-mcp
-          image: ghcr.io/github/github-mcp-server:v2.2.0
+          image: ghcr.io/github/github-mcp-server:v2.3.0
           args:
             - http
           env:
@@ -561,7 +561,7 @@ spec:
         # credential seeded by seed-calendar-creds; plain HTTP without MCP-level
         # auth, so it stays bound to 127.0.0.1 (the image's default in that mode).
         - name: calendar-mcp
-          image: ghcr.io/taylorwilsdon/google_workspace_mcp:2.8.0
+          image: ghcr.io/taylorwilsdon/google_workspace_mcp:2.10.2
           # The image's entrypoint is `sh -c`
           args:
             - exec /app/.venv/bin/python main.py --transport streamable-http --single-user --tools calendar
@@ -601,7 +601,7 @@ spec:
         # Grafana (mocha), read-only: Viewer service account plus --disable-write.
         # Plain HTTP without auth, bound to 127.0.0.1.
         - name: grafana-mcp
-          image: docker.io/grafana/mcp-grafana:2.3.0
+          image: docker.io/grafana/mcp-grafana:2.8.0
           args:
             - -t
             - streamable-http
