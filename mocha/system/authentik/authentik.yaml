@@ -29,7 +29,7 @@ spec:
   sources:
     - repoURL: https://charts.goauthentik.io
       chart: authentik
-      targetRevision: 2026.8.7
+      targetRevision: 2026.11.0
       helm:
         values: |
           authentik:
@@ -53,6 +53,9 @@ spec:
                   secretKeyRef:
                     name: authentik-secrets
                     key: bootstrap-token
+              # Required since 2026.11: authentik refuses to start without it.
+              - name: AUTHENTIK_WEB__BASE_URL
+                value: https://authentik.mocha.thoughtless.eu
           server:
             # BestEffort let clickhouse starve authentik into >5s replies, which is
             # longer than allauth's hardcoded OIDC discovery timeout (paperless 500s).
