@@ -41,6 +41,10 @@ spec:
         image: atcr.io/tranquil.farm/tranquil-pds@sha256:9d803e048be9231ddc5dde854b9f581bf40a614adb6c812ac497bc7b8d4c06ce
         imagePullPolicy: IfNotPresent
         storageClass: openebs-lvmpv
+        db:
+          # The volume holds a PG 18 cluster; the chart default moved to 19,
+          # which refuses to start without pg_upgrade.
+          image: postgres:18-alpine
         resources:
           requests:
             cpu: 100m
