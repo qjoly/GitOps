@@ -100,6 +100,13 @@ spec:
               url: http://grafana-mcp.hooked.svc.cluster.local:8084/mcp
               headers:
                 Authorization: { fromEnv: GRAFANA_MCP_AUTHORIZATION }
+            # Vitrine (mocha/apps/vitrine), to publish artifacts. A personal access token of
+            # the qjoly account (kv/hooked vitrine_mcp_token): OAuth needs a browser.
+            vitrine:
+              type: http
+              url: https://vitrine.mocha.thoughtless.eu/mcp
+              headers:
+                Authorization: { fromEnv: VITRINE_MCP_AUTHORIZATION }
           # Sessions act on GitHub as the unetassedecafe bot only (gh, git push, PRs),
           # as Hermes does: GH_TOKEN is the only GitHub credential in the pod.
           secrets:
@@ -108,6 +115,7 @@ spec:
               GH_TOKEN: { secret: hooked, key: github_token }
               HA_MCP_AUTHORIZATION: { secret: hooked, key: ha_mcp_authorization }
               GRAFANA_MCP_AUTHORIZATION: { secret: hooked, key: grafana_mcp_authorization }
+              VITRINE_MCP_AUTHORIZATION: { secret: hooked, key: vitrine_mcp_authorization }
               MAIL_PASSWORD_CATCHALL: { secret: email-mcp, key: mail_password }
               MAIL_PASSWORD_QUENTINJ: { secret: email-mcp, key: mail_password_quentinj }
             # The whole Secret read-only at /etc/hooked/secrets/email-mcp, for the

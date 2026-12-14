@@ -1,0 +1,93 @@
+---
+# Vitrine: self-hosted artifacts for LLMs (github.com/qjoly/vitrine).
+# Sign-in with any GitHub account through a dedicated Dex; artifacts are served
+# from a second origin. Roles are managed in Vitrine (no admin group).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vitrine
+  namespace: argocd
+spec:
+  project: default
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - CreateNamespace=true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vitrine
+  sources:
+    # The chart is not published to a Helm repo, only shipped in the source tree.
+    - repoURL: https://github.com/qjoly/vitrine.git
+      targetRevision: main
+      path: deploy/helm/vitrine
+      helm:
+        releaseName: vitrine
+        valuesObject:
+          image:
+            # Tip of main; `latest` only moves on releases.
+            tag: main
+            pullPolicy: Always
+          publicUrl: https://vitrine.mocha.thoughtless.eu
+          contentUrl: https://vitrine-content.mocha.thoughtless.eu
+          auth:
+            passwordLogin: false
+          oidc:
+            issuer: https://vitrine-dex.mocha.thoughtless.eu
+            clientId: vitrine
+            name: GitHub
+            autoRedirect: true
+          existingSecret: vitrine
+          # Notification emails through Infomaniak; credentials in kv/vitrine smtp-url.
+          smtp:
+            from: "Vitrine <no-reply@une-pause-cafe.fr>"
+          persistence:
+            storageClass: openebs-lvmpv
+          ingress:
+            enabled: true
+            className: traefik
+            annotations:
+              cert-manager.io/cluster-issuer: cloudflare
+            tls:
+              - secretName: vitrine-tls
+                hosts:
+                  - vitrine.mocha.thoughtless.eu
+                  - vitrine-content.mocha.thoughtless.eu
+    - repoURL: https://charts.dexidp.io
+      chart: dex
+      targetRevision: 0.26.0
+      helm:
+        releaseName: vitrine-dex
+        valuesObject:
+          image:
+            tag: v2.46.1
+          configSecret:
+            create: false
+            name: vitrine-dex-config
+          deploymentAnnotations:
+            reloader.stakater.com/auto: "true"
+          ingress:
+            enabled: true
+            className: traefik
+            annotations:
+              cert-manager.io/cluster-issuer: cloudflare
+            hosts:
+              - host: vitrine-dex.mocha.thoughtless.eu
+                paths:
+                  - path: /
+                    pathType: Prefix
+            tls:
+              - secretName: vitrine-dex-tls
+                hosts:
+                  - vitrine-dex.mocha.thoughtless.eu
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+    - repoURL: https://github.com/qjoly/gitops.git
+      targetRevision: HEAD
+      path: mocha/apps/vitrine/manifests
