@@ -5,6 +5,11 @@ on:
       - main
 permissions:
   contents: write
+
+# gh-deploy force-pushes gh-pages: parallel runs race on the ref
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
