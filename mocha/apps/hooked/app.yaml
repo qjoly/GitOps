@@ -107,6 +107,24 @@ spec:
               url: https://vitrine.mocha.thoughtless.eu/mcp
               headers:
                 Authorization: { fromEnv: VITRINE_MCP_AUTHORIZATION }
+            # OpenCode Browse (opencode.ai/product/browse): sessions drive the dedicated
+            # Chromium of manifests/browse-browser.yaml — open tabs, read pages, click,
+            # type, capture network — with handoffs for logins and 2FA done by hand in
+            # the browser's web UI (browser.nb.mocha.thoughtless.eu). The CLI lives on
+            # the PVC (~/.local/bin/browse, self-updating:
+            #   curl -fsSL https://opencode.ai/browse/install | bash
+            # ) and starts its relay on demand; the relay's port is pinned to 19988 (the
+            # hooked-browse Service publishes it to the browser pod's extension) and
+            # `browse set hostname 0.0.0.0` (run once, state on the PVC) is what lets the
+            # extension reach it: remote peers only get /pair and /extension, behind a
+            # one-time pairing code (browse pair in the pod, entered in the extension's
+            # options page). Keep the tag in browse-browser.yaml's initContainer in step
+            # with this CLI.
+            browse:
+              command: /home/hooked/.local/bin/browse
+              args: [mcp]
+              env:
+                OPENCODE_BROWSER_PORT: "19988"
           # Sessions act on GitHub as the unetassedecafe bot only (gh, git push, PRs),
           # as Hermes does: GH_TOKEN is the only GitHub credential in the pod.
           secrets:
