@@ -54,8 +54,10 @@ spec:
       initContainers:
         # Build the extension from the source tarball: bun install + vite build
         # is quick (~30s) and keeps the manifest key out of the cluster's disks.
+        # Bun must be new enough for the checkout's bun.lock (lockfileVersion 2):
+        # 1.2 fails with UnknownLockfileVersion, so the pod crash-loops on install.
         - name: build-extension
-          image: oven/bun:1.2.19-alpine
+          image: oven/bun:1.4.5-alpine
           command:
             - sh
             - -c
