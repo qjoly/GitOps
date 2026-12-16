@@ -6,7 +6,7 @@
 # code entered in the extension's options page, reached through this browser's
 # web UI at browser.nb.mocha.thoughtless.eu).
 #
-# The browser is not headless: the image is a KasmVNC desktop (lsio/chromium), so
+# The browser is not headless: the image is a Selkies web desktop (lsio/chromium), so
 # logins, 2FA prompts and payments stay human — the agent hands the tab back
 # (the extension's handoff card) and the human clicks Continue in the web UI.
 # The profile lives on the browse-browser-config PVC, so logins survive restarts.
@@ -49,7 +49,7 @@ spec:
       labels:
         app.kubernetes.io/name: browse-browser
     spec:
-      # lsio/KasmVNC images run s6-overlay: they need to start as root
+      # lsio/Selkies images run s6-overlay: they need to start as root
       # (they drop to the app user, uid 1000, themselves).
       initContainers:
         # Build the extension from the source tarball: bun install + vite build
@@ -156,8 +156,20 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: browse-browser
+  annotations:
+    cert-manager.io/cluster-issuer: cloudflare
 spec:
   ingressClassName: traefik-internal
+  # Selkies (the image's web desktop) requires a secure context in the user's
+  # browser (clipboard and friends), and redirects plain HTTP to HTTPS, so TLS
+  # is terminated here — traefik then proxies to the container's plain-HTTP
+  # port 3000 with X-Forwarded-Proto: https, which is the setup their
+  # reverse-proxy guide asks for. traefik-internal's web entrypoint redirects
+  # HTTP to HTTPS anyway.
+  tls:
+    - hosts:
+        - browser.nb.mocha.thoughtless.eu
+      secretName: browse-browser-tls
   rules:
     - host: browser.nb.mocha.thoughtless.eu
       http:
@@ -170,7 +182,7 @@ spec:
                 port:
                   number: 3000
 ---
-# KasmVNC's page has no auth of its own; like the dashboard it stays behind the
+# Selkies' page has no auth of its own; like the dashboard it stays behind the
 # NetBird-only *.nb wildcard, and cluster-internal ingress is the policy below.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
