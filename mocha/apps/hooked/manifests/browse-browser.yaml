@@ -57,7 +57,7 @@ spec:
         # Bun must be new enough for the checkout's bun.lock (lockfileVersion 2):
         # 1.2 fails with UnknownLockfileVersion, so the pod crash-loops on install.
         - name: build-extension
-          image: oven/bun:1.4.5-alpine
+          image: oven/bun:1.5.0-alpine
           command:
             - sh
             - -c
