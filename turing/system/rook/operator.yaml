@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: https://charts.rook.io/release
     chart: rook-ceph
-    targetRevision: v1.21.4
+    targetRevision: v1.21.5
     helm:
       values: |
         crds:
