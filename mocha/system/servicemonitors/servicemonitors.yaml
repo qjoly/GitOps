@@ -95,8 +95,8 @@ spec:
       - netbird
   selector:
     matchLabels:
-      app.kubernetes.io/name: netbird-metrics
-      netbird.io/component: management
+      app.kubernetes.io/name: netbird-management
+      app.kubernetes.io/component: management
   endpoints:
     - port: metrics
       path: /metrics
@@ -113,8 +113,8 @@ spec:
       - netbird
   selector:
     matchLabels:
-      app.kubernetes.io/name: netbird-metrics
-      netbird.io/component: signal
+      app.kubernetes.io/name: netbird-signal
+      app.kubernetes.io/component: signal
   endpoints:
     - port: metrics
       path: /metrics
@@ -131,8 +131,8 @@ spec:
       - netbird
   selector:
     matchLabels:
-      app.kubernetes.io/name: netbird-metrics
-      netbird.io/component: relay
+      app.kubernetes.io/name: netbird-relay
+      app.kubernetes.io/component: relay
   endpoints:
     - port: metrics
       path: /metrics
