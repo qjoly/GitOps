@@ -40,6 +40,19 @@
       "enabled": false
     },
     {
+      "description": "NetBird chart: 2.x is a rewrite (backend key, new secret layout), the 1.x values do not render. Migrate by hand",
+      "matchPackageNames": [
+        "netbird"
+      ],
+      "matchDatasources": [
+        "helm"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Group the ProxyAuthK8S chart with its CRD chart: the controller refuses to start against CRDs older than the app (checks spec.upstream_auth), and both publish the same versions",
       "matchPackageNames": [
         "ghcr.io/batleforc/proxyauthk8s/chart",
