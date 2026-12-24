@@ -74,6 +74,24 @@ spec:
           # 30s/10s defaults so a replica rides out multi-second ZK WAL fsync stalls
           # instead of dropping to read-only. This merges into the operator-generated
           # <zookeeper> config and does not touch the node list.
+          # ClickHouse's own system.*_log tables reached ~19 GiB on 2026-12-20, mostly
+          # at the chart's 30-day TTL (zookeeper_log alone was 6.3 GiB). A few days is
+          # enough to debug ClickHouse itself.
+          clickhouseOperator:
+            zookeeperLog:
+              ttl: 3
+            traceLog:
+              ttl: 3
+            processorsProfileLog:
+              ttl: 3
+            queryLog:
+              ttl: 7
+            partLog:
+              ttl: 7
+            metricLog:
+              ttl: 7
+            asynchronousMetricLog:
+              ttl: 7
           files:
             config.d/zookeeper-timeouts.xml: |
               <clickhouse>
@@ -115,12 +133,50 @@ spec:
                 traces:
                   span:
                     - 'resource.attributes["service.name"] == "slimfaas" and (IsMatch(name, "^[A-Z]+ /SlimData") or IsMatch(name, "^[A-Z]+ /apis?/") or name == "GET /health" or name == "GET /ready" or name == "GET /metrics" or name == "GET /healthz")'
+              # OBI traces every SQL call unsampled. On 2026-12-14 a spindle restart
+              # replayed its repos (~400M spans in 6h, `SELECT repos` + `ProcessCommit`),
+              # a 33 GiB day that filled the ClickHouse disk. SigNoz tracing its own
+              # ingestion is noise too.
+              filter/obi-noise:
+                error_mode: ignore
+                traces:
+                  span:
+                    - 'resource.attributes["telemetry.distro.name"] == "opentelemetry-ebpf-instrumentation" and resource.attributes["service.name"] == "spindle" and (attributes["db.system.name"] != nil or name == "ProcessCommit")'
+                    - 'resource.attributes["service.name"] == "signoz" and (name == "processing" or name == "in queue" or IsMatch(name, "^POST /v1/(logs|metrics|traces)$"))'
+              # Resource attributes are over half of the traces table (~900 bytes per
+              # span). Drop the ones nobody queries.
+              transform/trim-traces:
+                error_mode: ignore
+                trace_statements:
+                  - context: resource
+                    statements:
+                      - delete_matching_keys(attributes, "^(k8s\\.pod\\.start_time|k8s\\.pod\\.uid|host\\.id|os\\.type|telemetry\\.distro\\.version|telemetry\\.sdk\\.version)$")
+              # Traefik's OTLP HTTP histograms carry server.address, the client's Host
+              # header: ~1000 values (scanners, raw IPs), 37% of all metric samples.
+              # Dropping the label alone would merge series into wrong cumulative
+              # buckets; the traefik_router_* / traefik_service_* metrics already give
+              # the per-route view, so drop these two metrics.
+              filter/traefik-http-histograms:
+                error_mode: ignore
+                metrics:
+                  metric:
+                    - 'resource.attributes["service.name"] == "traefik" and IsMatch(name, "^http\\.(server|client)\\.request\\.duration$")'
             service:
               pipelines:
+                # Overriding a pipeline's processors replaces the chart's list: keep
+                # its entries (filter/drop_stale, batch...) in each one.
                 traces:
                   processors:
                     - filter/slimfaas-noise
+                    - filter/obi-noise
+                    - transform/trim-traces
                     - signozspanmetrics/delta
                     - signozspanmapper
                     - signozllmpricing
+                    - filter/drop_stale
+                    - batch
+                metrics:
+                  processors:
+                    - filter/traefik-http-histograms
+                    - filter/drop_stale
                     - batch
