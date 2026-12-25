@@ -22,7 +22,7 @@ spec:
   sources:
     - repoURL: ghcr.io/netbirdio/helm-charts
       chart: netbird-operator
-      targetRevision: 0.9.0
+      targetRevision: 0.10.0
       helm:
         values: |
           managementURL: https://netbird.mocha.thoughtless.eu:443
