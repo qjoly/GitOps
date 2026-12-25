@@ -76,7 +76,7 @@ spec:
         # Same image as the hermes-carolyn container, so the webui and the
         # gateway always run the same agent version.
         - name: seed-agent-src
-          image: docker.io/nousresearch/hermes-agent:v1.0.3-desktop
+          image: docker.io/nousresearch/hermes-agent:v1.1.1-desktop
           command:
             - sh
             - -c
@@ -117,7 +117,7 @@ spec:
         # before the gateway starts so the ticker sees the final set.
         # Never fatal: a broken reconcile must not stop the agent from booting.
         - name: sync-cron
-          image: docker.io/nousresearch/hermes-agent:v1.0.3-desktop
+          image: docker.io/nousresearch/hermes-agent:v1.1.1-desktop
           securityContext:
             runAsUser: 10000
             runAsGroup: 10000
@@ -167,7 +167,7 @@ spec:
         # Hermes bump that moves the pin. Not fatal: without it the agent loses
         # computer_use, not the rest.
         - name: install-cua-driver
-          image: docker.io/nousresearch/hermes-agent:v1.0.3-desktop
+          image: docker.io/nousresearch/hermes-agent:v1.1.1-desktop
           securityContext:
             runAsUser: 10000
             runAsGroup: 10000
@@ -307,7 +307,7 @@ spec:
           # the agent's computer_use and headed browser act on. The plain
           # image lacks them and cannot install them at runtime (hermes user,
           # no sudo).
-          image: docker.io/nousresearch/hermes-agent:v1.0.3-desktop
+          image: docker.io/nousresearch/hermes-agent:v1.1.1-desktop
           args:
             - gateway
             - run
@@ -536,7 +536,7 @@ spec:
               mountPath: /home/node/.config/email-mcp
               readOnly: true
         - name: github-mcp
-          image: ghcr.io/github/github-mcp-server:v2.3.0
+          image: ghcr.io/github/github-mcp-server:v2.4.2
           args:
             - http
           env:
@@ -601,7 +601,7 @@ spec:
         # Grafana (mocha), read-only: Viewer service account plus --disable-write.
         # Plain HTTP without auth, bound to 127.0.0.1.
         - name: grafana-mcp
-          image: docker.io/grafana/mcp-grafana:2.8.0
+          image: docker.io/grafana/mcp-grafana:2.10.0
           args:
             - -t
             - streamable-http
