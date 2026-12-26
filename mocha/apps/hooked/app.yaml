@@ -28,6 +28,8 @@ spec:
         releaseName: hooked
         values: |
           image:
+            # The project moved to hookedlabs: ghcr.io/qjoly/hooked no longer gets new builds.
+            repository: ghcr.io/hookedlabs/hooked
             tag: latest
             pullPolicy: Always
           resources:
