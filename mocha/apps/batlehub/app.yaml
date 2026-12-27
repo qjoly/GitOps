@@ -58,6 +58,8 @@ spec:
             database:
               type: postgresql
               url: "postgresql://batlehub@batlehub-db:5432/batlehub"
+              # A parallel uv sync (~25 cache misses) drained the default 20 and /healthz, waiting on the pool, took the pod out of the Service.
+              max_connections: 60
             storage:
               type: s3
               bucket: batlehub
