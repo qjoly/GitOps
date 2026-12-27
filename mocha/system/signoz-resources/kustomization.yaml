@@ -58,5 +58,6 @@ resources:
   - dashboards/plex.yaml
   - dashboards/proxmox.yaml
   - dashboards/rook-ceph.yaml
+  - dashboards/smash-stats.yaml
   - dashboards/traefik.yaml
   - dashboards/zfs-backup.yaml

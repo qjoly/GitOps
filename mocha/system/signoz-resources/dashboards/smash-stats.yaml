@@ -1,0 +1,886 @@
+apiVersion: resources.signoz.io/v1alpha1
+kind: Dashboard
+metadata:
+  name: smash-stats
+  namespace: signoz
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  providerConfigRef:
+    name: mocha
+  objectTemplate:
+    spec:
+      schemaVersion: v6
+      name: smash-stats
+      tags:
+        - key: tag
+          value: smash
+        - key: tag
+          value: gaming
+      spec:
+        display:
+          name: Smash Stats
+          description: 'OpenSmash online matches: win rates, matchups, streaks, netcode and latency.'
+        variables: []
+        panels:
+          total-matches:
+            kind: Panel
+            spec:
+              display:
+                name: Matches (all time)
+                description: All time, from smash_exporter.py on the Mac (last value in the selected range; empty while the Mac is off).
+              plugin:
+                kind: signoz/NumberPanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting:
+                    unit: none
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/BuilderQuery
+                      spec:
+                        name: A
+                        stepInterval: 60
+                        signal: metrics
+                        aggregations:
+                          - metricName: smash_matches
+                            timeAggregation: latest
+                            spaceAggregation: sum
+                            reduceTo: last
+                        disabled: false
+                        filter:
+                          expression: service.name = 'smash-stats'
+                        groupBy: []
+                        having:
+                          expression: ""
+                        legend: ""
+              links: []
+          total-win-rate:
+            kind: Panel
+            spec:
+              display:
+                name: Win rate (all time)
+                description: All time, from smash_exporter.py on the Mac (last value in the selected range; empty while the Mac is off). Unknown results are left out.
+              plugin:
+                kind: signoz/NumberPanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting:
+                    unit: percent
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/BuilderQuery
+                      spec:
+                        name: A
+                        stepInterval: 60
+                        signal: metrics
+                        aggregations:
+                          - metricName: smash_win_rate_percent
+                            timeAggregation: latest
+                            spaceAggregation: avg
+                            reduceTo: last
+                        disabled: false
+                        filter:
+                          expression: service.name = 'smash-stats'
+                        groupBy: []
+                        having:
+                          expression: ""
+                        legend: ""
+              links: []
+          streak-current:
+            kind: Panel
+            spec:
+              display:
+                name: Current streak
+                description: 'All time, from smash_exporter.py on the Mac (last value in the selected range; empty while the Mac is off). Positive: wins in a row, negative: losses in a row.'
+              plugin:
+                kind: signoz/NumberPanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting:
+                    unit: none
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/BuilderQuery
+                      spec:
+                        name: A
+                        stepInterval: 60
+                        signal: metrics
+                        aggregations:
+                          - metricName: smash_streak_current
+                            timeAggregation: latest
+                            spaceAggregation: avg
+                            reduceTo: last
+                        disabled: false
+                        filter:
+                          expression: service.name = 'smash-stats'
+                        groupBy: []
+                        having:
+                          expression: ""
+                        legend: ""
+              links: []
+          streak-longest-win:
+            kind: Panel
+            spec:
+              display:
+                name: Longest win streak
+                description: All time, from smash_exporter.py on the Mac (last value in the selected range; empty while the Mac is off).
+              plugin:
+                kind: signoz/NumberPanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting:
+                    unit: none
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/BuilderQuery
+                      spec:
+                        name: A
+                        stepInterval: 60
+                        signal: metrics
+                        aggregations:
+                          - metricName: smash_streak_longest_win
+                            timeAggregation: latest
+                            spaceAggregation: avg
+                            reduceTo: last
+                        disabled: false
+                        filter:
+                          expression: service.name = 'smash-stats'
+                        groupBy: []
+                        having:
+                          expression: ""
+                        legend: ""
+              links: []
+          streak-longest-loss:
+            kind: Panel
+            spec:
+              display:
+                name: Longest loss streak
+                description: All time, from smash_exporter.py on the Mac (last value in the selected range; empty while the Mac is off).
+              plugin:
+                kind: signoz/NumberPanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting:
+                    unit: none
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/BuilderQuery
+                      spec:
+                        name: A
+                        stepInterval: 60
+                        signal: metrics
+                        aggregations:
+                          - metricName: smash_streak_longest_loss
+                            timeAggregation: latest
+                            spaceAggregation: avg
+                            reduceTo: last
+                        disabled: false
+                        filter:
+                          expression: service.name = 'smash-stats'
+                        groupBy: []
+                        having:
+                          expression: ""
+                        legend: ""
+              links: []
+          period-matches:
+            kind: Panel
+            spec:
+              display:
+                name: Matches (range)
+                description: Matches played in the selected range (SigNoz keeps logs 7 days).
+              plugin:
+                kind: signoz/NumberPanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting:
+                    unit: none
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/ClickHouseSQL
+                      spec:
+                        name: A
+                        query: SELECT count() AS value FROM (SELECT timestamp, toDateTime(intDiv(timestamp, 1000000000)) AS t, attributes_string['smash.result'] AS result, attributes_string['smash.fighter'] AS fighter, attributes_string['smash.opponent'] AS opponent, attributes_string['smash.net'] AS net, attributes_string['smash.mode'] AS mode, attributes_number['smash.rtt_ms'] AS rtt, mapContains(attributes_number, 'smash.rtt_ms') AS has_rtt, attributes_number['smash.delay'] AS delay, attributes_number['smash.seconds'] AS seconds FROM signoz_logs.distributed_logs_v2 WHERE resource_fingerprint GLOBAL IN (SELECT fingerprint FROM signoz_logs.distributed_logs_v2_resource WHERE simpleJSONExtractString(labels, 'service.name') = 'smash-stats' AND seen_at_ts_bucket_start >= $start_timestamp - 1800 AND seen_at_ts_bucket_start <= $end_timestamp) AND timestamp >= $start_timestamp_nano AND timestamp <= $end_timestamp_nano AND ts_bucket_start >= $start_timestamp - 1800 AND ts_bucket_start <= $end_timestamp ORDER BY timestamp LIMIT 1 BY attributes_string['smash.match_key'])
+                        disabled: false
+                        legend: ""
+              links: []
+          all-fighter:
+            kind: Panel
+            spec:
+              display:
+                name: By fighter (all time)
+                description: All time, from smash_exporter.py on the Mac (last value in the selected range; empty while the Mac is off).
+              plugin:
+                kind: signoz/TablePanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting: {}
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/CompositeQuery
+                      spec:
+                        queries:
+                          - type: builder_query
+                            spec:
+                              name: A
+                              stepInterval: 60
+                              signal: metrics
+                              aggregations:
+                                - metricName: smash_fighter_matches
+                                  timeAggregation: latest
+                                  spaceAggregation: sum
+                                  reduceTo: last
+                              disabled: false
+                              filter:
+                                expression: service.name = 'smash-stats'
+                              groupBy:
+                                - name: fighter
+                                  fieldContext: attribute
+                                  fieldDataType: string
+                              having:
+                                expression: ""
+                              legend: matches
+                          - type: builder_query
+                            spec:
+                              name: B
+                              stepInterval: 60
+                              signal: metrics
+                              aggregations:
+                                - metricName: smash_fighter_win_rate_percent
+                                  timeAggregation: latest
+                                  spaceAggregation: avg
+                                  reduceTo: last
+                              disabled: false
+                              filter:
+                                expression: service.name = 'smash-stats'
+                              groupBy:
+                                - name: fighter
+                                  fieldContext: attribute
+                                  fieldDataType: string
+                              having:
+                                expression: ""
+                              legend: win rate %
+              links: []
+          all-opponent:
+            kind: Panel
+            spec:
+              display:
+                name: By opponent (all time)
+                description: All time, from smash_exporter.py on the Mac (last value in the selected range; empty while the Mac is off).
+              plugin:
+                kind: signoz/TablePanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting: {}
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/CompositeQuery
+                      spec:
+                        queries:
+                          - type: builder_query
+                            spec:
+                              name: A
+                              stepInterval: 60
+                              signal: metrics
+                              aggregations:
+                                - metricName: smash_opponent_matches
+                                  timeAggregation: latest
+                                  spaceAggregation: sum
+                                  reduceTo: last
+                              disabled: false
+                              filter:
+                                expression: service.name = 'smash-stats'
+                              groupBy:
+                                - name: opponent
+                                  fieldContext: attribute
+                                  fieldDataType: string
+                              having:
+                                expression: ""
+                              legend: matches
+                          - type: builder_query
+                            spec:
+                              name: B
+                              stepInterval: 60
+                              signal: metrics
+                              aggregations:
+                                - metricName: smash_opponent_win_rate_percent
+                                  timeAggregation: latest
+                                  spaceAggregation: avg
+                                  reduceTo: last
+                              disabled: false
+                              filter:
+                                expression: service.name = 'smash-stats'
+                              groupBy:
+                                - name: opponent
+                                  fieldContext: attribute
+                                  fieldDataType: string
+                              having:
+                                expression: ""
+                              legend: win rate %
+              links: []
+          all-matchup:
+            kind: Panel
+            spec:
+              display:
+                name: Matchups (all time)
+                description: All time, from smash_exporter.py on the Mac (last value in the selected range; empty while the Mac is off).
+              plugin:
+                kind: signoz/TablePanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting: {}
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/CompositeQuery
+                      spec:
+                        queries:
+                          - type: builder_query
+                            spec:
+                              name: A
+                              stepInterval: 60
+                              signal: metrics
+                              aggregations:
+                                - metricName: smash_matchup_matches
+                                  timeAggregation: latest
+                                  spaceAggregation: sum
+                                  reduceTo: last
+                              disabled: false
+                              filter:
+                                expression: service.name = 'smash-stats'
+                              groupBy:
+                                - name: fighter
+                                  fieldContext: attribute
+                                  fieldDataType: string
+                                - name: opponent
+                                  fieldContext: attribute
+                                  fieldDataType: string
+                              having:
+                                expression: ""
+                              legend: matches
+                          - type: builder_query
+                            spec:
+                              name: B
+                              stepInterval: 60
+                              signal: metrics
+                              aggregations:
+                                - metricName: smash_matchup_win_rate_percent
+                                  timeAggregation: latest
+                                  spaceAggregation: avg
+                                  reduceTo: last
+                              disabled: false
+                              filter:
+                                expression: service.name = 'smash-stats'
+                              groupBy:
+                                - name: fighter
+                                  fieldContext: attribute
+                                  fieldDataType: string
+                                - name: opponent
+                                  fieldContext: attribute
+                                  fieldDataType: string
+                              having:
+                                expression: ""
+                              legend: win rate %
+              links: []
+          all-net:
+            kind: Panel
+            spec:
+              display:
+                name: Rollback vs game netcode (all time)
+                description: All time, from smash_exporter.py on the Mac (last value in the selected range; empty while the Mac is off).
+              plugin:
+                kind: signoz/TablePanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting: {}
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/CompositeQuery
+                      spec:
+                        queries:
+                          - type: builder_query
+                            spec:
+                              name: A
+                              stepInterval: 60
+                              signal: metrics
+                              aggregations:
+                                - metricName: smash_net_matches
+                                  timeAggregation: latest
+                                  spaceAggregation: sum
+                                  reduceTo: last
+                              disabled: false
+                              filter:
+                                expression: service.name = 'smash-stats'
+                              groupBy:
+                                - name: net
+                                  fieldContext: attribute
+                                  fieldDataType: string
+                              having:
+                                expression: ""
+                              legend: matches
+                          - type: builder_query
+                            spec:
+                              name: B
+                              stepInterval: 60
+                              signal: metrics
+                              aggregations:
+                                - metricName: smash_net_win_rate_percent
+                                  timeAggregation: latest
+                                  spaceAggregation: avg
+                                  reduceTo: last
+                              disabled: false
+                              filter:
+                                expression: service.name = 'smash-stats'
+                              groupBy:
+                                - name: net
+                                  fieldContext: attribute
+                                  fieldDataType: string
+                              having:
+                                expression: ""
+                              legend: win rate %
+              links: []
+          matches-over-time:
+            kind: Panel
+            spec:
+              display:
+                name: Matches over time
+                description: Matches played in the selected range (SigNoz keeps logs 7 days). Per hour, by result.
+              plugin:
+                kind: signoz/BarChartPanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                    fillSpans: false
+                  axes:
+                    isLogScale: false
+                  legend:
+                    position: bottom
+                    mode: list
+                  thresholds: []
+                  formatting:
+                    unit: none
+              queries:
+                - kind: time_series
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/ClickHouseSQL
+                      spec:
+                        name: A
+                        query: SELECT toStartOfHour(t) AS ts, result, toFloat64(count()) AS value FROM (SELECT timestamp, toDateTime(intDiv(timestamp, 1000000000)) AS t, attributes_string['smash.result'] AS result, attributes_string['smash.fighter'] AS fighter, attributes_string['smash.opponent'] AS opponent, attributes_string['smash.net'] AS net, attributes_string['smash.mode'] AS mode, attributes_number['smash.rtt_ms'] AS rtt, mapContains(attributes_number, 'smash.rtt_ms') AS has_rtt, attributes_number['smash.delay'] AS delay, attributes_number['smash.seconds'] AS seconds FROM signoz_logs.distributed_logs_v2 WHERE resource_fingerprint GLOBAL IN (SELECT fingerprint FROM signoz_logs.distributed_logs_v2_resource WHERE simpleJSONExtractString(labels, 'service.name') = 'smash-stats' AND seen_at_ts_bucket_start >= $start_timestamp - 1800 AND seen_at_ts_bucket_start <= $end_timestamp) AND timestamp >= $start_timestamp_nano AND timestamp <= $end_timestamp_nano AND ts_bucket_start >= $start_timestamp - 1800 AND ts_bucket_start <= $end_timestamp ORDER BY timestamp LIMIT 1 BY attributes_string['smash.match_key']) GROUP BY ts, result ORDER BY ts
+                        disabled: false
+                        legend: ""
+              links: []
+          win-rate-over-time:
+            kind: Panel
+            spec:
+              display:
+                name: Win rate over time
+                description: Matches played in the selected range (SigNoz keeps logs 7 days). Per hour and cumulative over the range.
+              plugin:
+                kind: signoz/TimeSeriesPanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                    fillSpans: false
+                  chartAppearance:
+                    lineInterpolation: linear
+                    showPoints: true
+                    lineStyle: solid
+                    fillMode: none
+                    spanGaps:
+                      fillOnlyBelow: false
+                      fillLessThan: ""
+                  axes:
+                    isLogScale: false
+                  legend:
+                    position: bottom
+                    mode: list
+                  thresholds: []
+                  formatting:
+                    unit: percent
+              queries:
+                - kind: time_series
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/ClickHouseSQL
+                      spec:
+                        name: A
+                        query: SELECT ts, series, value FROM (SELECT ts, 'per hour' AS series, round(100 * w / nullIf(d, 0), 1) AS value FROM (SELECT toStartOfHour(t) AS ts, countIf(result = 'win') AS w, countIf(result IN ('win', 'loss', 'draw')) AS d FROM (SELECT timestamp, toDateTime(intDiv(timestamp, 1000000000)) AS t, attributes_string['smash.result'] AS result, attributes_string['smash.fighter'] AS fighter, attributes_string['smash.opponent'] AS opponent, attributes_string['smash.net'] AS net, attributes_string['smash.mode'] AS mode, attributes_number['smash.rtt_ms'] AS rtt, mapContains(attributes_number, 'smash.rtt_ms') AS has_rtt, attributes_number['smash.delay'] AS delay, attributes_number['smash.seconds'] AS seconds FROM signoz_logs.distributed_logs_v2 WHERE resource_fingerprint GLOBAL IN (SELECT fingerprint FROM signoz_logs.distributed_logs_v2_resource WHERE simpleJSONExtractString(labels, 'service.name') = 'smash-stats' AND seen_at_ts_bucket_start >= $start_timestamp - 1800 AND seen_at_ts_bucket_start <= $end_timestamp) AND timestamp >= $start_timestamp_nano AND timestamp <= $end_timestamp_nano AND ts_bucket_start >= $start_timestamp - 1800 AND ts_bucket_start <= $end_timestamp ORDER BY timestamp LIMIT 1 BY attributes_string['smash.match_key']) GROUP BY ts) UNION ALL SELECT ts, 'cumulative' AS series, round(100 * sum(w) OVER (ORDER BY ts) / nullIf(sum(d) OVER (ORDER BY ts), 0), 1) AS value FROM (SELECT toStartOfHour(t) AS ts, countIf(result = 'win') AS w, countIf(result IN ('win', 'loss', 'draw')) AS d FROM (SELECT timestamp, toDateTime(intDiv(timestamp, 1000000000)) AS t, attributes_string['smash.result'] AS result, attributes_string['smash.fighter'] AS fighter, attributes_string['smash.opponent'] AS opponent, attributes_string['smash.net'] AS net, attributes_string['smash.mode'] AS mode, attributes_number['smash.rtt_ms'] AS rtt, mapContains(attributes_number, 'smash.rtt_ms') AS has_rtt, attributes_number['smash.delay'] AS delay, attributes_number['smash.seconds'] AS seconds FROM signoz_logs.distributed_logs_v2 WHERE resource_fingerprint GLOBAL IN (SELECT fingerprint FROM signoz_logs.distributed_logs_v2_resource WHERE simpleJSONExtractString(labels, 'service.name') = 'smash-stats' AND seen_at_ts_bucket_start >= $start_timestamp - 1800 AND seen_at_ts_bucket_start <= $end_timestamp) AND timestamp >= $start_timestamp_nano AND timestamp <= $end_timestamp_nano AND ts_bucket_start >= $start_timestamp - 1800 AND ts_bucket_start <= $end_timestamp ORDER BY timestamp LIMIT 1 BY attributes_string['smash.match_key']) GROUP BY ts)) WHERE value IS NOT NULL ORDER BY ts
+                        disabled: false
+                        legend: ""
+              links: []
+          rtt-over-time:
+            kind: Panel
+            spec:
+              display:
+                name: Latency (RTT) per match
+                description: Matches played in the selected range (SigNoz keeps logs 7 days). Round-trip time the game measured, by netcode (game netcode matches have none).
+              plugin:
+                kind: signoz/TimeSeriesPanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                    fillSpans: false
+                  chartAppearance:
+                    lineInterpolation: linear
+                    showPoints: true
+                    lineStyle: solid
+                    fillMode: none
+                    spanGaps:
+                      fillOnlyBelow: false
+                      fillLessThan: ""
+                  axes:
+                    isLogScale: false
+                  legend:
+                    position: bottom
+                    mode: list
+                  thresholds: []
+                  formatting:
+                    unit: ms
+              queries:
+                - kind: time_series
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/ClickHouseSQL
+                      spec:
+                        name: A
+                        query: SELECT t AS ts, net, rtt AS value FROM (SELECT timestamp, toDateTime(intDiv(timestamp, 1000000000)) AS t, attributes_string['smash.result'] AS result, attributes_string['smash.fighter'] AS fighter, attributes_string['smash.opponent'] AS opponent, attributes_string['smash.net'] AS net, attributes_string['smash.mode'] AS mode, attributes_number['smash.rtt_ms'] AS rtt, mapContains(attributes_number, 'smash.rtt_ms') AS has_rtt, attributes_number['smash.delay'] AS delay, attributes_number['smash.seconds'] AS seconds FROM signoz_logs.distributed_logs_v2 WHERE resource_fingerprint GLOBAL IN (SELECT fingerprint FROM signoz_logs.distributed_logs_v2_resource WHERE simpleJSONExtractString(labels, 'service.name') = 'smash-stats' AND seen_at_ts_bucket_start >= $start_timestamp - 1800 AND seen_at_ts_bucket_start <= $end_timestamp) AND timestamp >= $start_timestamp_nano AND timestamp <= $end_timestamp_nano AND ts_bucket_start >= $start_timestamp - 1800 AND ts_bucket_start <= $end_timestamp ORDER BY timestamp LIMIT 1 BY attributes_string['smash.match_key']) WHERE has_rtt ORDER BY ts
+                        disabled: false
+                        legend: ""
+              links: []
+          delay-over-time:
+            kind: Panel
+            spec:
+              display:
+                name: Input delay per match
+                description: Matches played in the selected range (SigNoz keeps logs 7 days). Frames of input delay, by netcode.
+              plugin:
+                kind: signoz/TimeSeriesPanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                    fillSpans: false
+                  chartAppearance:
+                    lineInterpolation: linear
+                    showPoints: true
+                    lineStyle: solid
+                    fillMode: none
+                    spanGaps:
+                      fillOnlyBelow: false
+                      fillLessThan: ""
+                  axes:
+                    isLogScale: false
+                  legend:
+                    position: bottom
+                    mode: list
+                  thresholds: []
+                  formatting:
+                    unit: none
+              queries:
+                - kind: time_series
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/ClickHouseSQL
+                      spec:
+                        name: A
+                        query: SELECT t AS ts, net, delay AS value FROM (SELECT timestamp, toDateTime(intDiv(timestamp, 1000000000)) AS t, attributes_string['smash.result'] AS result, attributes_string['smash.fighter'] AS fighter, attributes_string['smash.opponent'] AS opponent, attributes_string['smash.net'] AS net, attributes_string['smash.mode'] AS mode, attributes_number['smash.rtt_ms'] AS rtt, mapContains(attributes_number, 'smash.rtt_ms') AS has_rtt, attributes_number['smash.delay'] AS delay, attributes_number['smash.seconds'] AS seconds FROM signoz_logs.distributed_logs_v2 WHERE resource_fingerprint GLOBAL IN (SELECT fingerprint FROM signoz_logs.distributed_logs_v2_resource WHERE simpleJSONExtractString(labels, 'service.name') = 'smash-stats' AND seen_at_ts_bucket_start >= $start_timestamp - 1800 AND seen_at_ts_bucket_start <= $end_timestamp) AND timestamp >= $start_timestamp_nano AND timestamp <= $end_timestamp_nano AND ts_bucket_start >= $start_timestamp - 1800 AND ts_bucket_start <= $end_timestamp ORDER BY timestamp LIMIT 1 BY attributes_string['smash.match_key']) ORDER BY ts
+                        disabled: false
+                        legend: ""
+              links: []
+          range-fighter:
+            kind: Panel
+            spec:
+              display:
+                name: By fighter (range)
+                description: Matches played in the selected range (SigNoz keeps logs 7 days).
+              plugin:
+                kind: signoz/TablePanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting: {}
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/ClickHouseSQL
+                      spec:
+                        name: A
+                        query: SELECT fighter, count() AS matches, countIf(result = 'win') AS wins, countIf(result = 'loss') AS losses, round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS win_rate, round(avg(seconds)) AS avg_seconds FROM (SELECT timestamp, toDateTime(intDiv(timestamp, 1000000000)) AS t, attributes_string['smash.result'] AS result, attributes_string['smash.fighter'] AS fighter, attributes_string['smash.opponent'] AS opponent, attributes_string['smash.net'] AS net, attributes_string['smash.mode'] AS mode, attributes_number['smash.rtt_ms'] AS rtt, mapContains(attributes_number, 'smash.rtt_ms') AS has_rtt, attributes_number['smash.delay'] AS delay, attributes_number['smash.seconds'] AS seconds FROM signoz_logs.distributed_logs_v2 WHERE resource_fingerprint GLOBAL IN (SELECT fingerprint FROM signoz_logs.distributed_logs_v2_resource WHERE simpleJSONExtractString(labels, 'service.name') = 'smash-stats' AND seen_at_ts_bucket_start >= $start_timestamp - 1800 AND seen_at_ts_bucket_start <= $end_timestamp) AND timestamp >= $start_timestamp_nano AND timestamp <= $end_timestamp_nano AND ts_bucket_start >= $start_timestamp - 1800 AND ts_bucket_start <= $end_timestamp ORDER BY timestamp LIMIT 1 BY attributes_string['smash.match_key']) GROUP BY fighter ORDER BY matches DESC
+                        disabled: false
+                        legend: ""
+              links: []
+          range-opponent:
+            kind: Panel
+            spec:
+              display:
+                name: By opponent (range)
+                description: Matches played in the selected range (SigNoz keeps logs 7 days).
+              plugin:
+                kind: signoz/TablePanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting: {}
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/ClickHouseSQL
+                      spec:
+                        name: A
+                        query: SELECT opponent, count() AS matches, countIf(result = 'win') AS wins, countIf(result = 'loss') AS losses, round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS win_rate FROM (SELECT timestamp, toDateTime(intDiv(timestamp, 1000000000)) AS t, attributes_string['smash.result'] AS result, attributes_string['smash.fighter'] AS fighter, attributes_string['smash.opponent'] AS opponent, attributes_string['smash.net'] AS net, attributes_string['smash.mode'] AS mode, attributes_number['smash.rtt_ms'] AS rtt, mapContains(attributes_number, 'smash.rtt_ms') AS has_rtt, attributes_number['smash.delay'] AS delay, attributes_number['smash.seconds'] AS seconds FROM signoz_logs.distributed_logs_v2 WHERE resource_fingerprint GLOBAL IN (SELECT fingerprint FROM signoz_logs.distributed_logs_v2_resource WHERE simpleJSONExtractString(labels, 'service.name') = 'smash-stats' AND seen_at_ts_bucket_start >= $start_timestamp - 1800 AND seen_at_ts_bucket_start <= $end_timestamp) AND timestamp >= $start_timestamp_nano AND timestamp <= $end_timestamp_nano AND ts_bucket_start >= $start_timestamp - 1800 AND ts_bucket_start <= $end_timestamp ORDER BY timestamp LIMIT 1 BY attributes_string['smash.match_key']) GROUP BY opponent ORDER BY matches DESC
+                        disabled: false
+                        legend: ""
+              links: []
+          range-matchup:
+            kind: Panel
+            spec:
+              display:
+                name: Matchups (range)
+                description: Matches played in the selected range (SigNoz keeps logs 7 days).
+              plugin:
+                kind: signoz/TablePanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting: {}
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/ClickHouseSQL
+                      spec:
+                        name: A
+                        query: SELECT fighter, opponent, count() AS matches, countIf(result = 'win') AS wins, countIf(result = 'loss') AS losses, round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS win_rate FROM (SELECT timestamp, toDateTime(intDiv(timestamp, 1000000000)) AS t, attributes_string['smash.result'] AS result, attributes_string['smash.fighter'] AS fighter, attributes_string['smash.opponent'] AS opponent, attributes_string['smash.net'] AS net, attributes_string['smash.mode'] AS mode, attributes_number['smash.rtt_ms'] AS rtt, mapContains(attributes_number, 'smash.rtt_ms') AS has_rtt, attributes_number['smash.delay'] AS delay, attributes_number['smash.seconds'] AS seconds FROM signoz_logs.distributed_logs_v2 WHERE resource_fingerprint GLOBAL IN (SELECT fingerprint FROM signoz_logs.distributed_logs_v2_resource WHERE simpleJSONExtractString(labels, 'service.name') = 'smash-stats' AND seen_at_ts_bucket_start >= $start_timestamp - 1800 AND seen_at_ts_bucket_start <= $end_timestamp) AND timestamp >= $start_timestamp_nano AND timestamp <= $end_timestamp_nano AND ts_bucket_start >= $start_timestamp - 1800 AND ts_bucket_start <= $end_timestamp ORDER BY timestamp LIMIT 1 BY attributes_string['smash.match_key']) GROUP BY fighter, opponent ORDER BY matches DESC
+                        disabled: false
+                        legend: ""
+              links: []
+          range-net:
+            kind: Panel
+            spec:
+              display:
+                name: Rollback vs game netcode (range)
+                description: Matches played in the selected range (SigNoz keeps logs 7 days).
+              plugin:
+                kind: signoz/TablePanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting: {}
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/ClickHouseSQL
+                      spec:
+                        name: A
+                        query: SELECT net AS netcode, count() AS matches, countIf(result = 'win') AS wins, countIf(result = 'loss') AS losses, round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS win_rate, if(countIf(has_rtt) > 0, round(avgIf(rtt, has_rtt), 0), NULL) AS avg_rtt_ms, round(avg(delay), 1) AS avg_delay FROM (SELECT timestamp, toDateTime(intDiv(timestamp, 1000000000)) AS t, attributes_string['smash.result'] AS result, attributes_string['smash.fighter'] AS fighter, attributes_string['smash.opponent'] AS opponent, attributes_string['smash.net'] AS net, attributes_string['smash.mode'] AS mode, attributes_number['smash.rtt_ms'] AS rtt, mapContains(attributes_number, 'smash.rtt_ms') AS has_rtt, attributes_number['smash.delay'] AS delay, attributes_number['smash.seconds'] AS seconds FROM signoz_logs.distributed_logs_v2 WHERE resource_fingerprint GLOBAL IN (SELECT fingerprint FROM signoz_logs.distributed_logs_v2_resource WHERE simpleJSONExtractString(labels, 'service.name') = 'smash-stats' AND seen_at_ts_bucket_start >= $start_timestamp - 1800 AND seen_at_ts_bucket_start <= $end_timestamp) AND timestamp >= $start_timestamp_nano AND timestamp <= $end_timestamp_nano AND ts_bucket_start >= $start_timestamp - 1800 AND ts_bucket_start <= $end_timestamp ORDER BY timestamp LIMIT 1 BY attributes_string['smash.match_key']) GROUP BY net ORDER BY matches DESC
+                        disabled: false
+                        legend: ""
+              links: []
+          last-matches:
+            kind: Panel
+            spec:
+              display:
+                name: Last matches
+                description: Matches played in the selected range (SigNoz keeps logs 7 days). Times in Europe/Paris.
+              plugin:
+                kind: signoz/TablePanel
+                spec:
+                  visualization:
+                    timePreference: global_time
+                  formatting: {}
+                  thresholds: []
+              queries:
+                - kind: scalar
+                  spec:
+                    name: A
+                    plugin:
+                      kind: signoz/ClickHouseSQL
+                      spec:
+                        name: A
+                        query: SELECT formatDateTime(t, '%Y-%m-%d %H:%i', 'Europe/Paris') AS played, fighter, opponent, result, net AS netcode, if(has_rtt, toString(rtt), '-') AS rtt_ms, delay, seconds, mode FROM (SELECT timestamp, toDateTime(intDiv(timestamp, 1000000000)) AS t, attributes_string['smash.result'] AS result, attributes_string['smash.fighter'] AS fighter, attributes_string['smash.opponent'] AS opponent, attributes_string['smash.net'] AS net, attributes_string['smash.mode'] AS mode, attributes_number['smash.rtt_ms'] AS rtt, mapContains(attributes_number, 'smash.rtt_ms') AS has_rtt, attributes_number['smash.delay'] AS delay, attributes_number['smash.seconds'] AS seconds FROM signoz_logs.distributed_logs_v2 WHERE resource_fingerprint GLOBAL IN (SELECT fingerprint FROM signoz_logs.distributed_logs_v2_resource WHERE simpleJSONExtractString(labels, 'service.name') = 'smash-stats' AND seen_at_ts_bucket_start >= $start_timestamp - 1800 AND seen_at_ts_bucket_start <= $end_timestamp) AND timestamp >= $start_timestamp_nano AND timestamp <= $end_timestamp_nano AND ts_bucket_start >= $start_timestamp - 1800 AND ts_bucket_start <= $end_timestamp ORDER BY timestamp LIMIT 1 BY attributes_string['smash.match_key']) ORDER BY timestamp DESC LIMIT 30
+                        disabled: false
+                        legend: ""
+              links: []
+        layouts:
+          - kind: Grid
+            spec:
+              items:
+                - x: 0
+                  "y": 0
+                  width: 2
+                  height: 2
+                  content:
+                    $ref: '#/spec/panels/total-matches'
+                - x: 2
+                  "y": 0
+                  width: 2
+                  height: 2
+                  content:
+                    $ref: '#/spec/panels/total-win-rate'
+                - x: 4
+                  "y": 0
+                  width: 2
+                  height: 2
+                  content:
+                    $ref: '#/spec/panels/streak-current'
+                - x: 6
+                  "y": 0
+                  width: 2
+                  height: 2
+                  content:
+                    $ref: '#/spec/panels/streak-longest-win'
+                - x: 8
+                  "y": 0
+                  width: 2
+                  height: 2
+                  content:
+                    $ref: '#/spec/panels/streak-longest-loss'
+                - x: 10
+                  "y": 0
+                  width: 2
+                  height: 2
+                  content:
+                    $ref: '#/spec/panels/period-matches'
+                - x: 0
+                  "y": 2
+                  width: 6
+                  height: 4
+                  content:
+                    $ref: '#/spec/panels/all-fighter'
+                - x: 6
+                  "y": 2
+                  width: 6
+                  height: 4
+                  content:
+                    $ref: '#/spec/panels/all-opponent'
+                - x: 0
+                  "y": 6
+                  width: 6
+                  height: 4
+                  content:
+                    $ref: '#/spec/panels/all-matchup'
+                - x: 6
+                  "y": 6
+                  width: 6
+                  height: 4
+                  content:
+                    $ref: '#/spec/panels/all-net'
+                - x: 0
+                  "y": 10
+                  width: 6
+                  height: 4
+                  content:
+                    $ref: '#/spec/panels/matches-over-time'
+                - x: 6
+                  "y": 10
+                  width: 6
+                  height: 4
+                  content:
+                    $ref: '#/spec/panels/win-rate-over-time'
+                - x: 0
+                  "y": 14
+                  width: 6
+                  height: 4
+                  content:
+                    $ref: '#/spec/panels/rtt-over-time'
+                - x: 6
+                  "y": 14
+                  width: 6
+                  height: 4
+                  content:
+                    $ref: '#/spec/panels/delay-over-time'
+                - x: 0
+                  "y": 18
+                  width: 6
+                  height: 4
+                  content:
+                    $ref: '#/spec/panels/range-fighter'
+                - x: 6
+                  "y": 18
+                  width: 6
+                  height: 4
+                  content:
+                    $ref: '#/spec/panels/range-opponent'
+                - x: 0
+                  "y": 22
+                  width: 6
+                  height: 4
+                  content:
+                    $ref: '#/spec/panels/range-matchup'
+                - x: 6
+                  "y": 22
+                  width: 6
+                  height: 4
+                  content:
+                    $ref: '#/spec/panels/range-net'
+                - x: 0
+                  "y": 26
+                  width: 12
+                  height: 5
+                  content:
+                    $ref: '#/spec/panels/last-matches'
+        links: []
