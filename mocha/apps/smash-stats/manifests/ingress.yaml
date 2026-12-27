@@ -1,0 +1,17 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: smash-otlp
+spec:
+  ingressClassName: traefik-internal
+  rules:
+    - host: smash-otlp.nb.mocha.thoughtless.eu
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: smash-stats-collector
+                port:
+                  number: 4318

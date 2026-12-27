@@ -1,0 +1,73 @@
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: smash-stats
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  mode: deployment
+  replicas: 1
+  image: otel/opentelemetry-collector-contrib:0.167.0
+  env:
+    - name: SMASH_OTLP_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: smash-stats
+          key: otlp_token
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  config:
+    extensions:
+      bearertokenauth:
+        token: ${env:SMASH_OTLP_TOKEN}
+      health_check:
+        endpoint: 0.0.0.0:13133
+    receivers:
+      otlp:
+        protocols:
+          http:
+            endpoint: 0.0.0.0:4318
+            auth:
+              authenticator: bearertokenauth
+    processors:
+      memory_limiter:
+        check_interval: 5s
+        limit_mib: 200
+      filter/smash:
+        error_mode: ignore
+        logs:
+          log_record:
+            - resource.attributes["service.name"] != "smash-stats"
+        metrics:
+          metric:
+            - resource.attributes["service.name"] != "smash-stats" or not IsMatch(name, "^smash_")
+      transform/smash:
+        error_mode: ignore
+        log_statements:
+          - keep_keys(resource.attributes, ["service.name"])
+          - keep_matching_keys(log.attributes, "^smash\\.")
+        metric_statements:
+          - keep_keys(resource.attributes, ["service.name"])
+          - keep_keys(datapoint.attributes, ["result", "fighter", "opponent", "net"])
+    exporters:
+      otlp_http/signoz:
+        endpoint: http://signoz-otel-collector.signoz.svc.cluster.local:4318
+        sending_queue:
+          enabled: true
+          batch:
+            flush_timeout: 5s
+    service:
+      extensions: [bearertokenauth, health_check]
+      pipelines:
+        logs:
+          receivers: [otlp]
+          processors: [memory_limiter, filter/smash, transform/smash]
+          exporters: [otlp_http/signoz]
+        metrics:
+          receivers: [otlp]
+          processors: [memory_limiter, filter/smash, transform/smash]
+          exporters: [otlp_http/signoz]
