@@ -1,0 +1,1454 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "title": "Smash Stats (SigNoz / ClickHouse)",
+  "uid": "smash-stats-signoz-clickhouse",
+  "description": "OpenSmash online matches: win rates, matchups, streaks, netcode and latency.",
+  "tags": [
+    "smash",
+    "gaming",
+    "signoz",
+    "clickhouse"
+  ],
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Matches (all time)",
+      "description": "Whole match history (smash.match_logs, kept without TTL), whatever the time range.",
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT count() AS value FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key'])"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Win rate (all time)",
+      "description": "Whole match history (smash.match_logs, kept without TTL), whatever the time range. Unknown results are left out.",
+      "id": 2,
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 40
+              },
+              {
+                "color": "green",
+                "value": 55
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS value FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key'])"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Current streak",
+      "description": "Whole match history (smash.match_logs, kept without TTL), whatever the time range. Positive: wins in a row, negative: losses in a row.",
+      "id": 3,
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "text",
+                "value": 0
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT ifNull(argMax(multiIf(result = 'win', toInt64(len), result = 'loss', -toInt64(len), 0), last), 0) AS value FROM (SELECT grp, any(result) AS result, count() AS len, max(ts) AS last FROM (SELECT ts, result, sum(chg) OVER (ORDER BY ts ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS grp FROM (SELECT ts, result, if(result != lagInFrame(result, 1, '') OVER (ORDER BY ts ROWS BETWEEN 1 PRECEDING AND CURRENT ROW), 1, 0) AS chg FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) WHERE result IN ('win', 'loss', 'draw'))) GROUP BY grp)"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Longest win streak",
+      "description": "Whole match history (smash.match_logs, kept without TTL), whatever the time range.",
+      "id": 4,
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT maxIf(len, result = 'win') AS value FROM (SELECT grp, any(result) AS result, count() AS len, max(ts) AS last FROM (SELECT ts, result, sum(chg) OVER (ORDER BY ts ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS grp FROM (SELECT ts, result, if(result != lagInFrame(result, 1, '') OVER (ORDER BY ts ROWS BETWEEN 1 PRECEDING AND CURRENT ROW), 1, 0) AS chg FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) WHERE result IN ('win', 'loss', 'draw'))) GROUP BY grp)"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Longest loss streak",
+      "description": "Whole match history (smash.match_logs, kept without TTL), whatever the time range.",
+      "id": 5,
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT maxIf(len, result = 'loss') AS value FROM (SELECT grp, any(result) AS result, count() AS len, max(ts) AS last FROM (SELECT ts, result, sum(chg) OVER (ORDER BY ts ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS grp FROM (SELECT ts, result, if(result != lagInFrame(result, 1, '') OVER (ORDER BY ts ROWS BETWEEN 1 PRECEDING AND CURRENT ROW), 1, 0) AS chg FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) WHERE result IN ('win', 'loss', 'draw'))) GROUP BY grp)"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Matches (time range)",
+      "description": "Matches played in the selected time range.",
+      "id": 6,
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT count() AS value FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key'])"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "By fighter (all time)",
+      "description": "Whole match history (smash.match_logs, kept without TTL), whatever the time range.",
+      "id": 7,
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win_rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT fighter, count() AS matches, countIf(result = 'win') AS wins, countIf(result = 'loss') AS losses, round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS win_rate FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) GROUP BY fighter ORDER BY matches DESC, fighter"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "By opponent (all time)",
+      "description": "Whole match history (smash.match_logs, kept without TTL), whatever the time range.",
+      "id": 8,
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win_rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT opponent, count() AS matches, countIf(result = 'win') AS wins, countIf(result = 'loss') AS losses, round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS win_rate FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) GROUP BY opponent ORDER BY matches DESC, opponent"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Matchups (all time)",
+      "description": "Whole match history (smash.match_logs, kept without TTL), whatever the time range.",
+      "id": 9,
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win_rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT fighter, opponent, count() AS matches, countIf(result = 'win') AS wins, countIf(result = 'loss') AS losses, round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS win_rate FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) GROUP BY fighter, opponent ORDER BY matches DESC, fighter, opponent"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Rollback vs game netcode (all time)",
+      "description": "Whole match history (smash.match_logs, kept without TTL), whatever the time range.",
+      "id": 10,
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win_rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT net AS netcode, count() AS matches, countIf(result = 'win') AS wins, countIf(result = 'loss') AS losses, round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS win_rate FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) GROUP BY net ORDER BY matches DESC, net"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Matches over time",
+      "description": "Matches played in the selected time range. Per hour, by result.",
+      "id": 11,
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 80,
+            "showPoints": "auto",
+            "pointSize": 6,
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "loss"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "draw"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unknown"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "gray"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT toStartOfHour(t) AS time, result, count() AS value FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) GROUP BY time, result ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Win rate over time",
+      "description": "Matches played in the selected time range. Per hour, and cumulative from the start of the range.",
+      "id": 12,
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "always",
+            "pointSize": 6,
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT time, series, value FROM (SELECT time, 'per hour' AS series, round(100 * w / nullIf(d, 0), 1) AS value FROM (SELECT toStartOfHour(t) AS time, countIf(result = 'win') AS w, countIf(result IN ('win', 'loss', 'draw')) AS d FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) GROUP BY time) UNION ALL SELECT time, 'cumulative' AS series, round(100 * sum(w) OVER (ORDER BY time) / nullIf(sum(d) OVER (ORDER BY time), 0), 1) AS value FROM (SELECT toStartOfHour(t) AS time, countIf(result = 'win') AS w, countIf(result IN ('win', 'loss', 'draw')) AS d FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) GROUP BY time)) WHERE value IS NOT NULL ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Latency (RTT) per match",
+      "description": "Matches played in the selected time range. Round-trip time measured by the game, by netcode (game netcode matches report none).",
+      "id": 13,
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "always",
+            "pointSize": 6,
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT t AS time, net, rtt AS value FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) WHERE has_rtt ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Input delay per match",
+      "description": "Matches played in the selected time range. Frames of input delay, by netcode.",
+      "id": 14,
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "always",
+            "pointSize": 6,
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT t AS time, net, delay AS value FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "By fighter (time range)",
+      "description": "Matches played in the selected time range.",
+      "id": 15,
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win_rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT fighter, count() AS matches, countIf(result = 'win') AS wins, countIf(result = 'loss') AS losses, round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS win_rate, round(avg(seconds)) AS avg_seconds FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) GROUP BY fighter ORDER BY matches DESC, fighter"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "By opponent (time range)",
+      "description": "Matches played in the selected time range.",
+      "id": 16,
+      "gridPos": {
+        "x": 12,
+        "y": 36,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win_rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT opponent, count() AS matches, countIf(result = 'win') AS wins, countIf(result = 'loss') AS losses, round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS win_rate FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) GROUP BY opponent ORDER BY matches DESC, opponent"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Matchups (time range)",
+      "description": "Matches played in the selected time range.",
+      "id": 17,
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win_rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT fighter, opponent, count() AS matches, countIf(result = 'win') AS wins, countIf(result = 'loss') AS losses, round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS win_rate FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) GROUP BY fighter, opponent ORDER BY matches DESC, fighter, opponent"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Rollback vs game netcode (time range)",
+      "description": "Matches played in the selected time range.",
+      "id": 18,
+      "gridPos": {
+        "x": 12,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win_rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT net AS netcode, count() AS matches, countIf(result = 'win') AS wins, countIf(result = 'loss') AS losses, round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS win_rate, if(countIf(has_rtt) > 0, round(avgIf(rtt, has_rtt)), NULL) AS avg_rtt_ms, round(avg(delay), 1) AS avg_delay FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) GROUP BY net ORDER BY matches DESC"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Last matches",
+      "description": "Matches played in the selected time range.",
+      "id": 19,
+      "gridPos": {
+        "x": 0,
+        "y": 52,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "result"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "win": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "loss": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "draw": {
+                        "color": "yellow",
+                        "index": 2
+                      },
+                      "unknown": {
+                        "color": "gray",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT t AS played, fighter, opponent, result, net AS netcode, if(has_rtt, toString(rtt), '-') AS rtt_ms, delay, seconds, mode FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) ORDER BY ts DESC LIMIT 50"
+        }
+      ]
+    }
+  ]
+}

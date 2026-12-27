@@ -70,6 +70,10 @@ configMapGenerator:
     namespace: monitoring
     files:
       - dashboards/hermes-clickhouse.json
+  - name: grafana-dashboard-smash-stats-clickhouse
+    namespace: monitoring
+    files:
+      - dashboards/smash-stats-clickhouse.json
 generatorOptions:
   disableNameSuffixHash: true
   labels:
