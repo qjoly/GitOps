@@ -14,6 +14,11 @@ spec:
         secretKeyRef:
           name: smash-stats
           key: otlp_token
+    - name: CLICKHOUSE_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: smash-stats
+          key: clickhouse_password
   resources:
     requests:
       cpu: 10m
@@ -60,13 +65,27 @@ spec:
           enabled: true
           batch:
             flush_timeout: 5s
+      clickhouse/smash:
+        endpoint: tcp://signoz-clickhouse.signoz.svc.cluster.local:9000
+        username: admin
+        password: ${env:CLICKHOUSE_PASSWORD}
+        database: smash
+        logs_table_name: match_logs
+        create_schema: true
+        ttl: 0s
+        timeout: 10s
+        retry_on_failure:
+          enabled: true
+          max_elapsed_time: 0s
+        sending_queue:
+          enabled: true
     service:
       extensions: [bearertokenauth, health_check]
       pipelines:
         logs:
           receivers: [otlp]
           processors: [memory_limiter, filter/smash, transform/smash]
-          exporters: [otlp_http/signoz]
+          exporters: [otlp_http/signoz, clickhouse/smash]
         metrics:
           receivers: [otlp]
           processors: [memory_limiter, filter/smash, transform/smash]
