@@ -423,10 +423,23 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "align": "auto"
+            "align": "auto",
+            "minWidth": 60
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -507,10 +520,23 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "align": "auto"
+            "align": "auto",
+            "minWidth": 60
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -591,10 +617,23 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "align": "auto"
+            "align": "auto",
+            "minWidth": 60
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -675,10 +714,23 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "align": "auto"
+            "align": "auto",
+            "minWidth": 60
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -770,7 +822,8 @@
               "mode": "normal",
               "group": "A"
             }
-          }
+          },
+          "displayName": "${__field.labels.result}"
         },
         "overrides": [
           {
@@ -889,6 +942,7 @@
               "group": "A"
             }
           },
+          "displayName": "${__field.labels.series}",
           "min": 0,
           "max": 100
         },
@@ -947,7 +1001,8 @@
               "mode": "none",
               "group": "A"
             }
-          }
+          },
+          "displayName": "${__field.labels.net}"
         },
         "overrides": []
       },
@@ -1004,7 +1059,8 @@
               "mode": "none",
               "group": "A"
             }
-          }
+          },
+          "displayName": "${__field.labels.net}"
         },
         "overrides": []
       },
@@ -1050,10 +1106,23 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "align": "auto"
+            "align": "auto",
+            "minWidth": 60
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -1112,7 +1181,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT fighter, count() AS matches, countIf(result = 'win') AS wins, countIf(result = 'loss') AS losses, round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS win_rate, round(avg(seconds)) AS avg_seconds FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) GROUP BY fighter ORDER BY matches DESC, fighter"
+          "rawSql": "SELECT fighter, count() AS matches, countIf(result = 'win') AS wins, countIf(result = 'loss') AS losses, round(100 * countIf(result = 'win') / nullIf(countIf(result IN ('win', 'loss', 'draw')), 0), 1) AS win_rate, round(avg(seconds)) AS avg_s FROM (SELECT Timestamp AS ts, toDateTime(Timestamp) AS t, LogAttributes['smash.result'] AS result, LogAttributes['smash.fighter'] AS fighter, LogAttributes['smash.opponent'] AS opponent, LogAttributes['smash.net'] AS net, LogAttributes['smash.mode'] AS mode, toFloat64OrNull(LogAttributes['smash.rtt_ms']) AS rtt, rtt IS NOT NULL AS has_rtt, toFloat64OrNull(LogAttributes['smash.delay']) AS delay, toFloat64OrNull(LogAttributes['smash.seconds']) AS seconds FROM smash.match_logs WHERE ServiceName = 'smash-stats' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY LogAttributes['smash.match_key']) GROUP BY fighter ORDER BY matches DESC, fighter"
         }
       ]
     },
@@ -1134,10 +1203,23 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "align": "auto"
+            "align": "auto",
+            "minWidth": 60
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -1218,10 +1300,23 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "align": "auto"
+            "align": "auto",
+            "minWidth": 60
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -1302,10 +1397,23 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "align": "auto"
+            "align": "auto",
+            "minWidth": 60
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -1386,10 +1494,23 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "align": "auto"
+            "align": "auto",
+            "minWidth": 60
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
