@@ -1,8 +1,7 @@
 ---
-# Grafana (mocha) for hooked's sessions, read-only: same image, flags and Viewer
-# token as hermes-carolyn's grafana-mcp sidecar. A Deployment of its own for the
-# same reason as calendar-mcp (no sidecar hook in the chart). Callers need the
-# bearer token from kv/hooked grafana_mcp_token, and the CiliumNetworkPolicy
+# Grafana (mocha) for hooked's sessions, read-only. A Deployment of its own for
+# the same reason as calendar-mcp (no sidecar hook in the chart). Callers need
+# the bearer token from kv/hooked grafana_mcp_token, and the CiliumNetworkPolicy
 # below only lets the hooked pod in.
 apiVersion: apps/v1
 kind: Deployment

@@ -57,7 +57,7 @@ The home cluster runs [Talos](https://www.talos.dev/) (don't hesitate to check [
 
 ### Clusters
 
-- [**Mocha**](https://github.com/qjoly/GitOps/tree/main/mocha) : single bare-metal node hosted by OVH (128GB RAM, 8 CPU, 2x512GB NVMe), running Corium. Production cluster, also hosts SigNoz, NetBird and most of the apps (Vaultwarden, Hermes agents, sandboxes, Ollama, Matomo...). Its node document is [`mocha/corium/mocha.yaml`](./mocha/corium/mocha.yaml).
+- [**Mocha**](https://github.com/qjoly/GitOps/tree/main/mocha) : single bare-metal node hosted by OVH (128GB RAM, 8 CPU, 2x512GB NVMe), running Corium. Production cluster, also hosts SigNoz, NetBird and most of the apps (Vaultwarden, sandboxes, Ollama, Matomo...). Its node document is [`mocha/corium/mocha.yaml`](./mocha/corium/mocha.yaml).
 - [**Turing**](https://github.com/qjoly/GitOps/tree/main/turing) : cluster made of small devices (ARM and x86) at home. Local hosting, storage (Rook + NAS) and testing. Hosts Home Assistant, Immich, Paperless and RustFS.
 - [**Doppio**](https://github.com/qjoly/GitOps/tree/main/doppio) : single bare-metal node at OVH, kept for storage, backup and downloads (Deluge, FlexGet, Kavita). Like `mocha`, it runs [Corium](https://github.com/Corium-OS/Corium) on a ZFS pool and is driven with `cctl`. See [`doppio/README.md`](./doppio/README.md).
 - [**Ristretto**](https://github.com/qjoly/GitOps/tree/main/ristretto) : single-node Talos VM on Proxmox, not managed by ArgoCD and reachable through ProxyAuthK8S. See [`ristretto/README.md`](./ristretto/README.md).

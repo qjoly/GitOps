@@ -45,7 +45,8 @@ sequenceDiagram
   `mise token github`, which reports `(none)` on a healthy sandbox. Only a `mise-versions` outage
   falls back to anonymous `api.github.com` calls.
 
-See [Hermes](hermes.md) for the pod that drives these sandboxes and publishes the result.
+hooked's sessions drive these sandboxes the same way, from inside the cluster
+(`mocha/apps/hooked`).
 
 ## Install
 

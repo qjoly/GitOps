@@ -4,7 +4,7 @@
 #
 # No `namespace:` field on purpose: dev.yaml and rbac.yaml already set their own
 # namespace, and defaulting it here would silently rewrite the RoleBinding's
-# subjects[].namespace (hermes-carolyn, where the sbx service account lives).
+# subjects[].namespace (hooked, where the sbx-driving service account lives).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
