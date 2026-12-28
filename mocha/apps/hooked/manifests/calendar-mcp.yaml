@@ -4,10 +4,9 @@
 # and not a sidecar: the chart (github.com/qjoly/hooked) has no extraContainers
 # hook, so the only way in is a Service.
 #
-# Same image, flags and credential layout as hermes-carolyn's calendar-mcp
-# sidecar. The one difference is the bind address: as a sidecar it can stay on
-# the 127.0.0.1 that legacy streamable HTTP defaults to, but another pod has to
-# reach it, so WORKSPACE_MCP_HOST is 0.0.0.0. Without MCP_ENABLE_OAUTH21 the
+# The bind address is the one thing a pod-local sidecar would do differently:
+# it could stay on the 127.0.0.1 that legacy streamable HTTP defaults to, but
+# another pod has to reach this one, so WORKSPACE_MCP_HOST is 0.0.0.0. Without MCP_ENABLE_OAUTH21 the
 # server has no auth of its own — whoever can dial 8083 acts as the Google
 # account — so the CiliumNetworkPolicy at the bottom of this file is the whole
 # access control: the hooked pod, and the kubelet's probes.
@@ -152,8 +151,8 @@ spec:
       targetPort: http
       protocol: TCP
 ---
-# The hooked namespace has no default-deny (only hermes-carolyn guards itself),
-# so this policy is what keeps the unauthenticated MCP port private: adding an
+# The hooked namespace has no default-deny, so this policy is what keeps the
+# unauthenticated MCP port private: adding an
 # ingress section isolates the endpoint, and nothing but the hooked pod and the
 # kubelet's probes may open a connection to it.
 apiVersion: cilium.io/v2

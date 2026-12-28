@@ -45,5 +45,4 @@ Here are just a few of the technologies and applications I use :
 ## Guides
 
 - [**Sandboxes**](sandboxes.md) : disposable gVisor pods on `mocha` for builds and untrusted code.
-- [**Hermes**](hermes.md) : the Hermes agent pod — containers, seeding, credentials, GitHub identities.
 - [**Secret management**](secret-management.md) : Vault, the `mise run vault:*` tasks, ExternalSecrets.

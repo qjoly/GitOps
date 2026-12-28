@@ -1,5 +1,5 @@
 ---
-# Lets the hermes-carolyn and hooked pods drive sbx (SandboxClaims + pod exec) in this
+# Lets the hooked pods drive sbx (SandboxClaims + pod exec) in this
 # namespace through its own service account token.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -27,9 +27,6 @@ roleRef:
   kind: Role
   name: sbx
 subjects:
-  - kind: ServiceAccount
-    name: sbx
-    namespace: hermes-carolyn
   # hooked's sessions (mocha/apps/hooked): this Role to drive sbx here, plus
   # get/list/watch cluster-wide minus Secrets from mocha/apps/hooked/manifests/rbac.yaml.
   - kind: ServiceAccount

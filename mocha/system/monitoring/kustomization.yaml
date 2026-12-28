@@ -66,10 +66,6 @@ configMapGenerator:
     namespace: monitoring
     files:
       - dashboards/netbird-clickhouse.json
-  - name: grafana-dashboard-hermes-clickhouse
-    namespace: monitoring
-    files:
-      - dashboards/hermes-clickhouse.json
   - name: grafana-dashboard-smash-stats-clickhouse
     namespace: monitoring
     files:

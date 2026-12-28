@@ -51,16 +51,14 @@ spec:
               url: https://api.githubcopilot.com/mcp/
               headers:
                 Authorization: { fromEnv: GITHUB_MCP_AUTHORIZATION }
-            # Google Calendar, the same account and OAuth client hermes-carolyn uses
-            # (kv/hermes-carolyn). Served by the calendar-mcp Deployment in this
+            # Google Calendar (kv/hooked). Served by the calendar-mcp Deployment in this
             # namespace (manifests/calendar-mcp.yaml): no pod-local sidecar here, so it
             # is reached over the Service, and the NetworkPolicy there keeps the port
             # private because legacy streamable HTTP has no MCP-level auth.
             calendar:
               type: http
               url: http://calendar-mcp.hooked.svc.cluster.local:8083/mcp
-            # Mailboxes, read-only, the same accounts and Vault path as
-            # hermes-carolyn (kv/hermes-carolyn). Stdio here, unlike calendar: the
+            # Mailboxes, read-only (kv/hooked). Stdio here, unlike calendar: the
             # chart takes stdio servers natively, which is just as well, because
             # email-mcp's streamable-HTTP transport is unusable upstream (0.5.0
             # through 0.6.0: `initialize` answers, every POST after it 500s, so no
@@ -81,8 +79,8 @@ spec:
                 XDG_CONFIG_HOME: /etc/hooked/secrets
                 MAIL_PASSWORD_CATCHALL: { fromEnv: MAIL_PASSWORD_CATCHALL }
                 MAIL_PASSWORD_QUENTINJ: { fromEnv: MAIL_PASSWORD_QUENTINJ }
-            # Home Assistant's built-in MCP server, same token as hermes-carolyn; only
-            # entities exposed to Assist are reachable.
+            # Home Assistant's built-in MCP server; only entities exposed to Assist
+            # are reachable.
             homeassistant:
               type: http
               url: https://home.thoughtless.eu/api/mcp
@@ -119,8 +117,8 @@ spec:
               args: [mcp]
               env:
                 OPENCODE_BROWSER_PORT: "19988"
-          # Sessions act on GitHub as the unetassedecafe bot only (gh, git push, PRs),
-          # as Hermes does: GH_TOKEN is the only GitHub credential in the pod.
+          # Sessions act on GitHub as the unetassedecafe bot only (gh, git push, PRs):
+          # GH_TOKEN is the only GitHub credential in the pod.
           secrets:
             env:
               GITHUB_MCP_AUTHORIZATION: { secret: hooked, key: github_mcp_authorization }
