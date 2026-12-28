@@ -30,7 +30,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: netbird-proxy
-          image: netbirdio/reverse-proxy:0.86.0
+          image: netbirdio/reverse-proxy:0.86.1
           env:
             - name: NB_PROXY_DOMAIN
               value: px.mocha.thoughtless.eu
