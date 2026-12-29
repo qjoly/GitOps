@@ -50,6 +50,16 @@ spec:
         metrics:
           metric:
             - resource.attributes["service.name"] != "smash-stats" or not IsMatch(name, "^smash_")
+      filter/bot:
+        error_mode: ignore
+        logs:
+          log_record:
+            - resource.attributes["service.name"] != "smash-bot"
+      transform/bot:
+        error_mode: ignore
+        log_statements:
+          - keep_keys(resource.attributes, ["service.name"])
+          - keep_matching_keys(log.attributes, "^bot\\.")
       transform/smash:
         error_mode: ignore
         log_statements:
@@ -79,6 +89,22 @@ spec:
           max_elapsed_time: 0s
         sending_queue:
           enabled: true
+      clickhouse/bot:
+        endpoint: tcp://signoz-clickhouse.signoz.svc.cluster.local:9000
+        username: admin
+        password: ${env:CLICKHOUSE_PASSWORD}
+        database: smash
+        logs_table_name: bot_logs
+        create_schema: true
+        ttl: 0s
+        timeout: 10s
+        retry_on_failure:
+          enabled: true
+          max_elapsed_time: 0s
+        sending_queue:
+          enabled: true
+          batch:
+            flush_timeout: 1s
     service:
       extensions: [bearertokenauth, health_check]
       pipelines:
@@ -86,6 +112,10 @@ spec:
           receivers: [otlp]
           processors: [memory_limiter, filter/smash, transform/smash]
           exporters: [otlp_http/signoz, clickhouse/smash]
+        logs/bot:
+          receivers: [otlp]
+          processors: [memory_limiter, filter/bot, transform/bot]
+          exporters: [otlp_http/signoz, clickhouse/bot]
         metrics:
           receivers: [otlp]
           processors: [memory_limiter, filter/smash, transform/smash]
