@@ -209,6 +209,19 @@ spec:
                 subMode: user_email
                 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/argo-cd.svg
                 secretName: oidc-argocd-doppio
+              # The Bento side lives in Bento's database (Settings > Sign-in),
+              # not in git. The client secret is copied by hand to doppio's
+              # Vault at kv/bento, like argocd-doppio.
+              - slug: bento
+                name: Provider for Bento (doppio)
+                appName: Bento
+                clientType: confidential
+                redirectURIs:
+                  - https://bento.doppio.thoughtless.eu/auth/callback
+                scopes: [email, profile, openid]
+                subMode: user_email
+                icon: https://raw.githubusercontent.com/bento-pm/bento/main/assets/img/bento-symbol-256.png
+                secretName: oidc-bento
               - slug: immich
                 name: Provider for Immich (turing)
                 appName: Immich
