@@ -44,7 +44,7 @@ spec:
         db:
           # The volume holds a PG 18 cluster; the chart default moved to 19,
           # which refuses to start without pg_upgrade.
-          image: postgres:18-alpine
+          image: postgres:19-alpine
         resources:
           requests:
             cpu: 100m
