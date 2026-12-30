@@ -1,0 +1,62 @@
+# Bento: self-hosted issue tracker, Linear-style (github.com/bento-pm/bento).
+#
+# The chart is not published yet (no release, no OCI artifact), so it is read
+# from the source tree. The only image tag is `edge`, which follows main: the
+# chart is taken from main too, so the two stay in step.
+#
+# Postgres runs outside the chart, as a plain StatefulSet in manifests/. Its
+# password, the first admin's password and the instance key live in this
+# cluster's Vault at kv/bento.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bento
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/bento-pm/bento.git
+      targetRevision: main
+      path: charts/bento
+      helm:
+        releaseName: bento
+        valuesObject:
+          image:
+            tag: edge
+            pullPolicy: Always
+          publicUrl: https://bento.doppio.thoughtless.eu
+          database:
+            existingSecret: bento-db
+            existingSecretKey: database-url
+          storage:
+            backend: fs
+            persistence:
+              size: 10Gi
+              storageClass: doppio-zfs
+          # ADMIN_PASSWORD and BENTO__SERVER__INSTANCE_KEY.
+          envFrom:
+            - secretRef:
+                name: bento-env
+          ingress:
+            enabled: true
+            className: traefik
+            # The chart's defaults are ingress-nginx timeouts; traefik passes
+            # WebSockets through without them.
+            annotations:
+              nginx.ingress.kubernetes.io/proxy-read-timeout: null
+              nginx.ingress.kubernetes.io/proxy-send-timeout: null
+              cert-manager.io/cluster-issuer: letsencrypt
+            host: bento.doppio.thoughtless.eu
+            tlsSecret: bento-tls
+    - repoURL: https://github.com/qjoly/gitops.git
+      targetRevision: HEAD
+      path: doppio/apps/bento/manifests
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: bento
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - CreateNamespace=true
