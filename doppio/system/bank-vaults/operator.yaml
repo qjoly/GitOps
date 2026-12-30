@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: ghcr.io/bank-vaults/helm-charts
     chart: vault-operator
-    targetRevision: 1.24.1
+    targetRevision: 1.25.0
     helm:
       values: |
         watchNamespace: ""
