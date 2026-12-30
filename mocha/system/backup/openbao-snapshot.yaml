@@ -61,7 +61,7 @@ spec:
                 secretName: vault-tls
           initContainers:
             - name: snapshot
-              image: openbao/openbao:2.7.3
+              image: openbao/openbao:2.7.4
               resources:
                 requests:
                   cpu: 50m
