@@ -7,6 +7,10 @@
 # Postgres runs outside the chart, as a plain StatefulSet in manifests/. Its
 # password, the first admin's password and the instance key live in this
 # cluster's Vault at kv/bento.
+#
+# Sign-in goes through mocha's authentik (provider `bento` in
+# mocha/system/authentik/authentik.yaml). Bento has no setting for it: the
+# provider is added once in Settings > Sign-in and kept in its database.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
