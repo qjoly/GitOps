@@ -18,7 +18,7 @@ spec:
   source:
     repoURL: https://charts.signoz.io
     chart: signoz-operator
-    targetRevision: 0.0.6
+    targetRevision: 0.0.7
     helm:
       values: |
         crds:
