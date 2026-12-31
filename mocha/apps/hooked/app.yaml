@@ -38,8 +38,12 @@ spec:
           # Sign-in screen: the owner's password, plus a button that signs in through
           # authentik (the bundled `oidc` extension, mocha/system/authentik). Reaching
           # hooked still needs NetBird; this is the second lock. Only accounts in
-          # hooked-users / hooked-admins get past authentik, and only the e-mail below
-          # is let in here — whoever signs in becomes the owner.
+          # hooked-users / hooked-admins get past authentik, and hooked checks the same
+          # two groups again — whoever signs in becomes the owner.
+          # Groups, not e-mails: this authentik's `email` scope mapping returns
+          # email_verified: False, and hooked only trusts a verified address. Its
+          # `profile` mapping already carries the group names, and authentik ignores
+          # the extra `groups` scope hooked then asks for.
           # The issuer keeps its trailing slash: hooked compares it byte for byte.
           settings:
             auth: login
@@ -52,8 +56,12 @@ spec:
               # A reference, never the value: GET /api/settings returns every setting.
               clientSecret: env:HOOKED_OIDC_CLIENT_SECRET
               label: Sign in with authentik
-              allowedEmails:
-                - github@une-pause-cafe.fr
+              # Explicitly empty: the chart merges key by key, so the previous
+              # allowedEmails would otherwise stay in settings.json.
+              allowedEmails: []
+              allowedGroups:
+                - hooked-users
+                - hooked-admins
               publicUrl: https://hooked.nb.mocha.thoughtless.eu
           auth:
             passwordSecret:
