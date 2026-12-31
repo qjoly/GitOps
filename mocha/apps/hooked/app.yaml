@@ -1,6 +1,7 @@
-# hooked: dashboard that drives Claude Code sessions (github.com/qjoly/hooked).
-# NetBird-only: it has no authentication and its sessions run commands, so it
-# is served by traefik-internal on the *.nb wildcard and never in public DNS.
+# hooked: dashboard that drives Claude Code sessions (github.com/hookedlabs/hooked).
+# NetBird-only: its sessions run commands, so it is served by traefik-internal on
+# the *.nb wildcard and never in public DNS. On top of that it now asks for a
+# login (password or the authentik button, see `settings` below).
 # Claude signs in once with `kubectl -n hooked exec -it deploy/hooked -- claude`
 # then /login; the credentials stay on the PVC.
 apiVersion: argoproj.io/v1alpha1
@@ -21,20 +22,43 @@ spec:
     namespace: hooked
   sources:
     # The chart is not published to a Helm repo, only shipped in the source tree.
-    - repoURL: https://github.com/qjoly/hooked.git
+    - repoURL: https://github.com/hookedlabs/hooked.git
       targetRevision: main
       path: deploy/helm/hooked
       helm:
         releaseName: hooked
         values: |
           image:
-            # The project moved to hookedlabs: ghcr.io/qjoly/hooked no longer gets new builds.
             repository: ghcr.io/hookedlabs/hooked
             tag: latest
             pullPolicy: Always
           resources:
             requests:
               cpu: 150m
+          # Sign-in screen: the owner's password, plus a button that signs in through
+          # authentik (the bundled `oidc` extension, mocha/system/authentik). Reaching
+          # hooked still needs NetBird; this is the second lock. Only accounts in
+          # hooked-users / hooked-admins get past authentik, and only the e-mail below
+          # is let in here — whoever signs in becomes the owner.
+          # The issuer keeps its trailing slash: hooked compares it byte for byte.
+          settings:
+            auth: login
+            extensions:
+              oidc: true
+            oidc:
+              issuer: https://authentik.mocha.thoughtless.eu/application/o/hooked/
+              # Minted by authentik, which ignores the clientID asked for in its values.
+              clientId: 7nMEhyCt2S4NzzmBst6TlEi0cn8TLTWXpuC7eIyv
+              # A reference, never the value: GET /api/settings returns every setting.
+              clientSecret: env:HOOKED_OIDC_CLIENT_SECRET
+              label: Sign in with authentik
+              allowedEmails:
+                - github@une-pause-cafe.fr
+              publicUrl: https://hooked.nb.mocha.thoughtless.eu
+          auth:
+            passwordSecret:
+              name: hooked
+              key: password
           persistence:
             storageClass: openebs-lvmpv
             size: 20Gi
@@ -126,6 +150,7 @@ spec:
               HA_MCP_AUTHORIZATION: { secret: hooked, key: ha_mcp_authorization }
               GRAFANA_MCP_AUTHORIZATION: { secret: hooked, key: grafana_mcp_authorization }
               VITRINE_MCP_AUTHORIZATION: { secret: hooked, key: vitrine_mcp_authorization }
+              HOOKED_OIDC_CLIENT_SECRET: { secret: hooked, key: oidc_client_secret }
               MAIL_PASSWORD_CATCHALL: { secret: email-mcp, key: mail_password }
               MAIL_PASSWORD_QUENTINJ: { secret: email-mcp, key: mail_password_quentinj }
             # The whole Secret read-only at /etc/hooked/secrets/email-mcp, for the
