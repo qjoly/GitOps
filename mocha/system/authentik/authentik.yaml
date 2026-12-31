@@ -151,6 +151,12 @@ spec:
               - name: batlehub-admins
                 members:
                   - github@une-pause-cafe.fr
+              # hooked's sign-in button: only these groups reach the provider.
+              - name: hooked-users
+                members: []
+              - name: hooked-admins
+                members:
+                  - github@une-pause-cafe.fr
               # angos-users pull and browse the registry, angos-admins also push and delete.
               - name: angos-users
                 members: []
@@ -406,6 +412,23 @@ spec:
                 accessGroups:
                   - angos-users
                   - angos-admins
+              # hooked's bundled `oidc` extension: the sign-in screen's SSO button
+              # (mocha/apps/hooked). The host is NetBird-only, which is fine: only the
+              # browser has to reach it.
+              - slug: hooked
+                name: Provider for hooked (mocha)
+                appName: hooked
+                clientType: confidential
+                clientID: hooked
+                redirectURIs:
+                  - https://hooked.nb.mocha.thoughtless.eu/api/auth/external/oidc/callback
+                scopes: [email, profile, openid]
+                subMode: user_email
+                icon: https://raw.githubusercontent.com/hookedlabs/hooked/main/desktop/icons/icon.svg
+                secretName: oidc-hooked
+                accessGroups:
+                  - hooked-users
+                  - hooked-admins
             proxyProviders:
               - slug: homepage
                 name: Homepage
