@@ -1,0 +1,2797 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "title": "Smash Bot Live",
+  "uid": "smash-bot-live",
+  "description": "What each smash-bot machine is doing right now: state, job, queue, NN runs, win rates, disks.",
+  "tags": [
+    "smash",
+    "smash-bot",
+    "live",
+    "clickhouse"
+  ],
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "links": [
+    {
+      "type": "link",
+      "title": "Training",
+      "url": "/d/smash-bot-training",
+      "icon": "dashboard"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "n",
+        "label": "Last N matches",
+        "type": "custom",
+        "query": "25,50,100,250",
+        "current": {
+          "text": "50",
+          "value": "50",
+          "selected": true
+        },
+        "options": [
+          {
+            "text": "25",
+            "value": "25",
+            "selected": false
+          },
+          {
+            "text": "50",
+            "value": "50",
+            "selected": true
+          },
+          {
+            "text": "100",
+            "value": "100",
+            "selected": false
+          },
+          {
+            "text": "250",
+            "value": "250",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Now",
+      "id": 1,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "bazzite",
+      "description": "running, paused, idle, stalled, or unreachable after 3 min without a report. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "running": {
+                  "color": "green",
+                  "index": 0
+                },
+                "paused": {
+                  "color": "yellow",
+                  "index": 1
+                },
+                "idle": {
+                  "color": "blue",
+                  "index": 2
+                },
+                "stalled": {
+                  "color": "red",
+                  "index": 3
+                },
+                "unreachable": {
+                  "color": "dark-red",
+                  "index": 4
+                },
+                "stopped": {
+                  "color": "text",
+                  "index": 5
+                },
+                "done": {
+                  "color": "text",
+                  "index": 6
+                },
+                "queued": {
+                  "color": "blue",
+                  "index": 7
+                }
+              }
+            }
+          ],
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT if(dateDiff('second', ts, now64(9)) > 180, 'unreachable', JSONExtractString(b, 'state')) AS state FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host) WHERE host = 'bazzite'"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "StackMac",
+      "description": "running, paused, idle, stalled, or unreachable after 3 min without a report. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 3,
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "running": {
+                  "color": "green",
+                  "index": 0
+                },
+                "paused": {
+                  "color": "yellow",
+                  "index": 1
+                },
+                "idle": {
+                  "color": "blue",
+                  "index": 2
+                },
+                "stalled": {
+                  "color": "red",
+                  "index": 3
+                },
+                "unreachable": {
+                  "color": "dark-red",
+                  "index": 4
+                },
+                "stopped": {
+                  "color": "text",
+                  "index": 5
+                },
+                "done": {
+                  "color": "text",
+                  "index": 6
+                },
+                "queued": {
+                  "color": "blue",
+                  "index": 7
+                }
+              }
+            }
+          ],
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT if(dateDiff('second', ts, now64(9)) > 180, 'unreachable', JSONExtractString(b, 'state')) AS state FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host) WHERE host = 'StackMac'"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Stalled machines",
+      "description": "No new result file for 30 min without a valid reason. Valid: ACE Music running, a player has the game. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 4,
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT countIf(JSONExtract(b, 'stalled', 'Nullable(Float64)') = 1 AND dateDiff('second', ts, now64(9)) <= 180) AS value FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host)"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Oldest report",
+      "description": "Age of the report of the most silent trainer. Red: that machine is unreachable or its collector is down.",
+      "id": 5,
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 120
+              },
+              {
+                "color": "red",
+                "value": 180
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "-",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT max(dateDiff('second', ts, now64(9))) AS value FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host)"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Machines",
+      "description": "Age of the newest result file: matches, traces, models or clips; telemetry heartbeats do not count. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 6,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 5
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "machine"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "state"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "running": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "paused": {
+                        "color": "yellow",
+                        "index": 1
+                      },
+                      "idle": {
+                        "color": "blue",
+                        "index": 2
+                      },
+                      "stalled": {
+                        "color": "red",
+                        "index": 3
+                      },
+                      "unreachable": {
+                        "color": "dark-red",
+                        "index": 4
+                      },
+                      "stopped": {
+                        "color": "text",
+                        "index": 5
+                      },
+                      "done": {
+                        "color": "text",
+                        "index": 6
+                      },
+                      "queued": {
+                        "color": "blue",
+                        "index": 7
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "flag"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ok": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "STALLED": {
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "matches"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "progress"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "blue",
+                      "value": null
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "eta"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "unit",
+                "value": "dthms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "newest_result"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "unit",
+                "value": "dtdurations"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 900
+                    },
+                    {
+                      "color": "red",
+                      "value": 1800
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ssbu"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "report"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 120
+                    },
+                    {
+                      "color": "red",
+                      "value": 180
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT host AS machine, if(dateDiff('second', ts, now64(9)) > 180, 'unreachable', JSONExtractString(b, 'state')) AS state, if(state = 'unreachable', concat('no report for ', toString(intDiv(dateDiff('second', ts, now64(9)), 60)), ' min'), JSONExtractString(b, 'reason')) AS reason, if(JSONExtract(b, 'stalled', 'Nullable(Float64)') = 1, 'STALLED', 'ok') AS flag, JSONExtractString(b, 'job') AS job, if(JSONExtract(b, 'done', 'Nullable(Float64)') IS NULL, '', concat(toString(toInt64(JSONExtract(b, 'done', 'Nullable(Float64)'))), if(JSONExtract(b, 'total', 'Nullable(Float64)') IS NULL, '', concat('/', toString(toInt64(JSONExtract(b, 'total', 'Nullable(Float64)'))))))) AS matches, round(100 * JSONExtract(b, 'done', 'Nullable(Float64)') / nullIf(JSONExtract(b, 'total', 'Nullable(Float64)'), 0)) AS progress, JSONExtract(b, 'eta_s', 'Nullable(Float64)') AS eta, JSONExtract(b, 'newest_age_s', 'Nullable(Float64)') + dateDiff('second', ts, now64(9)) AS newest_result, JSONExtract(b, 'games', 'Nullable(Float64)') AS ssbu, dateDiff('second', ts, now64(9)) AS report FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host) ORDER BY machine"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Current job line",
+      "description": "The line taken from jobs.txt (StackMac), or the running command (bazzite). Latest report of the machine (one per minute), whatever the time range.",
+      "id": 7,
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "machine"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "started"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "newest_result_file"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 420
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "line"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT host AS machine, parseDateTimeBestEffortOrNull(JSONExtractString(b, 'job_start')) AS started, JSONExtractString(b, 'line') AS line, JSONExtractString(b, 'newest_file') AS newest_result_file FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host) ORDER BY machine"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Load",
+      "description": "CPU, memory, GPU (bazzite) and free disk. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 8,
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 6
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "machine"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cpu"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 80
+                    },
+                    {
+                      "color": "red",
+                      "value": 95
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "memory"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 80
+                    },
+                    {
+                      "color": "red",
+                      "value": 95
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gpu"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "blue",
+                      "value": null
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gpu_memory"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "blue",
+                      "value": null
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gpu_temp"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "unit",
+                "value": "celsius"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "disk_free"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "unit",
+                "value": "decgbytes"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 10
+                    },
+                    {
+                      "color": "green",
+                      "value": 20
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT host AS machine, JSONExtract(b, 'cpu_pct', 'Nullable(Float64)') AS cpu, JSONExtract(b, 'mem_pct', 'Nullable(Float64)') AS memory, JSONExtract(b, 'gpu_pct', 'Nullable(Float64)') AS gpu, JSONExtract(b, 'gpu_mem_pct', 'Nullable(Float64)') AS gpu_memory, JSONExtract(b, 'gpu_temp', 'Nullable(Float64)') AS gpu_temp, JSONExtract(b, 'disk_free_gb', 'Nullable(Float64)') AS disk_free FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host) ORDER BY machine"
+        }
+      ]
+    },
+    {
+      "type": "state-timeline",
+      "title": "State history",
+      "description": "State reported each minute, over the time range. A gap means no report.",
+      "id": 9,
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 6
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "running": {
+                  "color": "green",
+                  "index": 0
+                },
+                "paused": {
+                  "color": "yellow",
+                  "index": 1
+                },
+                "idle": {
+                  "color": "blue",
+                  "index": 2
+                },
+                "stalled": {
+                  "color": "red",
+                  "index": 3
+                },
+                "unreachable": {
+                  "color": "dark-red",
+                  "index": 4
+                },
+                "stopped": {
+                  "color": "text",
+                  "index": 5
+                },
+                "done": {
+                  "color": "text",
+                  "index": 6
+                },
+                "queued": {
+                  "color": "blue",
+                  "index": 7
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "insertNulls": 180000
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "rowHeight": 0.7,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT toStartOfMinute(ts) AS time, nullIf(anyIf(JSONExtractString(b, 'state'), host = 'bazzite'), '') AS bazzite, nullIf(anyIf(JSONExtractString(b, 'state'), host = 'StackMac'), '') AS StackMac FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND $__timeFilter(Timestamp)) GROUP BY time ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "StackMac queue",
+      "id": 10,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Jobs left",
+      "description": "Lines still in jobs.txt. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 11,
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT JSONExtract(b, 'queue_left', 'Nullable(Float64)') AS value FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host) WHERE host = 'StackMac'"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Queue runner",
+      "description": "run_queue.sh process. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 12,
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "running": {
+                  "color": "green",
+                  "index": 0
+                },
+                "stopped": {
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT if(JSONExtract(b, 'queue_runner', 'Nullable(Float64)') = 1, 'running', 'stopped') AS value FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host) WHERE host = 'StackMac'"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Next jobs",
+      "description": "jobs.txt, next job first. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 13,
+      "gridPos": {
+        "x": 4,
+        "y": 25,
+        "w": 10,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "next"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "job"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 240
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT row_number() OVER (ORDER BY n) AS next, job, line FROM (SELECT host, ts, n, j, JSONExtractString(j, 'state') AS state, JSONExtractString(j, 'label') AS job, JSONExtractString(j, 'line') AS line, JSONExtractString(j, 'results') AS results FROM (SELECT host, ts, n, j FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'jobs' AND Timestamp > now() - INTERVAL 2 DAY) ORDER BY ts DESC LIMIT 1 BY host) ARRAY JOIN JSONExtractArrayRaw(b, 'jobs') AS j, arrayEnumerate(JSONExtractArrayRaw(b, 'jobs')) AS n)) WHERE host = 'StackMac' AND state = 'queued' ORDER BY n"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Jobs done",
+      "description": "The last 25 lines of done.txt, newest first. rc 130 or 143: stopped by someone. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 14,
+      "gridPos": {
+        "x": 14,
+        "y": 25,
+        "w": 10,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ended"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "took"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "unit",
+                "value": "dthms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rc"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT parseDateTimeBestEffortOrNull(JSONExtractString(j, 'end')) AS ended, job, JSONExtract(j, 'rc', 'Nullable(Float64)') AS rc, dateDiff('second', parseDateTimeBestEffortOrNull(JSONExtractString(j, 'start')), parseDateTimeBestEffortOrNull(JSONExtractString(j, 'end'))) AS took FROM (SELECT host, ts, n, j, JSONExtractString(j, 'state') AS state, JSONExtractString(j, 'label') AS job, JSONExtractString(j, 'line') AS line, JSONExtractString(j, 'results') AS results FROM (SELECT host, ts, n, j FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'jobs' AND Timestamp > now() - INTERVAL 2 DAY) ORDER BY ts DESC LIMIT 1 BY host) ARRAY JOIN JSONExtractArrayRaw(b, 'jobs') AS j, arrayEnumerate(JSONExtractArrayRaw(b, 'jobs')) AS n)) WHERE host = 'StackMac' AND state = 'done' ORDER BY n DESC"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Bazzite NN",
+      "id": 15,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "BC12 recording",
+      "description": "rec-bz.sh process and the job it is on. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 16,
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT if(JSONExtract(b, 'alive', 'Nullable(Float64)') = 1, concat('running ', JSONExtractString(b, 'current')), 'stopped') AS value FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'recording' AND Timestamp > now() - INTERVAL 2 DAY) ORDER BY ts DESC LIMIT 1 BY host)"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Recording matches left",
+      "description": "Current job plus the jobs not started, 250 matches each. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 17,
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 3,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT JSONExtract(b, 'matches_left', 'Nullable(Float64)') AS value FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'recording' AND Timestamp > now() - INTERVAL 2 DAY) ORDER BY ts DESC LIMIT 1 BY host)"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Recording ETA",
+      "description": "Matches left at the pace of the last 30 matches. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 18,
+      "gridPos": {
+        "x": 3,
+        "y": 38,
+        "w": 3,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dthms",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT JSONExtract(b, 'eta_s', 'Nullable(Float64)') AS value FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'recording' AND Timestamp > now() - INTERVAL 2 DAY) ORDER BY ts DESC LIMIT 1 BY host)"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "PPO runs",
+      "description": "learner.json and learner.log. One update is 8 episodes, so read win_rate_10 (last 10 updates). paused_for: age of the PAUSE file. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 19,
+      "gridPos": {
+        "x": 6,
+        "y": 34,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "state"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "running": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "paused": {
+                        "color": "yellow",
+                        "index": 1
+                      },
+                      "idle": {
+                        "color": "blue",
+                        "index": 2
+                      },
+                      "stalled": {
+                        "color": "red",
+                        "index": 3
+                      },
+                      "unreachable": {
+                        "color": "dark-red",
+                        "index": 4
+                      },
+                      "stopped": {
+                        "color": "text",
+                        "index": 5
+                      },
+                      "done": {
+                        "color": "text",
+                        "index": 6
+                      },
+                      "queued": {
+                        "color": "blue",
+                        "index": 7
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "update"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win_rate"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win_rate_10"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean_return"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kl_ref"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_update"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "unit",
+                "value": "dtdurations"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "paused_for"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "unit",
+                "value": "dtdurations"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT JSONExtractString(b, 'name') AS run, JSONExtractString(b, 'state') AS state, JSONExtract(b, 'update', 'Nullable(Float64)') AS update, 100 * JSONExtract(b, 'win_rate', 'Nullable(Float64)') AS win_rate, 100 * JSONExtract(b, 'win_rate_10', 'Nullable(Float64)') AS win_rate_10, JSONExtract(b, 'mean_return', 'Nullable(Float64)') AS mean_return, JSONExtract(b, 'kl_ref', 'Nullable(Float64)') AS kl_ref, JSONExtract(b, 'update_age_s', 'Nullable(Float64)') AS last_update, JSONExtract(b, 'paused_s', 'Nullable(Float64)') AS paused_for FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'ppo' AND Timestamp > now() - INTERVAL 2 DAY) ORDER BY ts DESC LIMIT 1 BY host, JSONExtractString(b, 'name')) WHERE ts > (SELECT max(ts) - INTERVAL 2 MINUTE FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'ppo' AND Timestamp > now() - INTERVAL 2 DAY) ORDER BY ts DESC LIMIT 1 BY host)) ORDER BY last_update"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "tmux nn-*",
+      "description": "busy: a command runs in the pane; done: the script ended. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 20,
+      "gridPos": {
+        "x": 18,
+        "y": 34,
+        "w": 6,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "state"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "busy": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "done": {
+                        "color": "text",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT JSONExtractString(s, 'name') AS session, if(JSONExtract(s, 'busy', 'Nullable(Float64)') = 1, 'busy', 'done') AS state, JSONExtractString(s, 'command') AS command FROM (SELECT arrayJoin(JSONExtractArrayRaw(b, 'sessions')) AS s FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'tmux' AND Timestamp > now() - INTERVAL 2 DAY) ORDER BY ts DESC LIMIT 1 BY host)) ORDER BY state, session"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Win rate",
+      "id": 21,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Win rate per job",
+      "description": "From the result log of each job, and live telemetry for the running one. last_n: the last ${n} matches. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 22,
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "machine"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "state"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "running": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "paused": {
+                        "color": "yellow",
+                        "index": 1
+                      },
+                      "idle": {
+                        "color": "blue",
+                        "index": 2
+                      },
+                      "stalled": {
+                        "color": "red",
+                        "index": 3
+                      },
+                      "unreachable": {
+                        "color": "dark-red",
+                        "index": 4
+                      },
+                      "stopped": {
+                        "color": "text",
+                        "index": 5
+                      },
+                      "done": {
+                        "color": "text",
+                        "index": 6
+                      },
+                      "queued": {
+                        "color": "blue",
+                        "index": 7
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "matches"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win_rate"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_n"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ended"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT host AS machine, job, state, length(results) AS matches, round(100 * countSubstrings(results, 'W') / nullIf(length(results), 0), 1) AS win_rate, round(100 * countSubstrings(right(results, ${n}), 'W') / nullIf(length(right(results, ${n})), 0), 1) AS last_n, parseDateTimeBestEffortOrNull(JSONExtractString(j, 'end')) AS ended FROM (SELECT host, ts, n, j, JSONExtractString(j, 'state') AS state, JSONExtractString(j, 'label') AS job, JSONExtractString(j, 'line') AS line, JSONExtractString(j, 'results') AS results FROM (SELECT host, ts, n, j FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'jobs' AND Timestamp > now() - INTERVAL 2 DAY) ORDER BY ts DESC LIMIT 1 BY host) ARRAY JOIN JSONExtractArrayRaw(b, 'jobs') AS j, arrayEnumerate(JSONExtractArrayRaw(b, 'jobs')) AS n)) WHERE results != '' ORDER BY state = 'running' DESC, ended DESC"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Rolling win rate",
+      "description": "Win rate over the last ${n} matches, per machine and run, from the match telemetry.",
+      "id": 23,
+      "gridPos": {
+        "x": 12,
+        "y": 43,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": 300000
+          },
+          "displayName": "${__field.labels.name}",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT time, concat(host, ' ', run) AS name, wr FROM (SELECT ts AS time, host, JSONExtractString(b, 'run') AS run, round(100 * avg(JSONExtractString(b, 'result') = 'win') OVER w, 1) AS wr, count() OVER w AS seen FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND $__timeFilter(Timestamp) LIMIT 1 BY cityHash64(Body)) WINDOW w AS (PARTITION BY host, JSONExtractString(b, 'run') ORDER BY ts ROWS BETWEEN ${n} - 1 PRECEDING AND CURRENT ROW)) WHERE seen >= 10 ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Mac mini (orchestrator)",
+      "id": 24,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 52,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Free internal disk",
+      "description": "/System/Volumes/Data. Orange under 20 GB, red under 10 GB. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 25,
+      "gridPos": {
+        "x": 0,
+        "y": 53,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decgbytes",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 10
+              },
+              {
+                "color": "green",
+                "value": 20
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "-",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT JSONExtract(b, 'disk_free_gb', 'Nullable(Float64)') AS value FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'orchestrator' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host)"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Last NAS backup",
+      "description": "Age of the smash-bot bundle on the TrueNAS share; last known value when the share is not mounted. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 26,
+      "gridPos": {
+        "x": 0,
+        "y": 57,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dtdurations",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 14400
+              },
+              {
+                "color": "red",
+                "value": 86400
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT dateDiff('second', parseDateTimeBestEffortOrNull(JSONExtractString(b, 'nas_backup')), now()) AS value FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'orchestrator' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host)"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "NAS share",
+      "description": "InfoTech mounted on the Mac; without it backup_to_nas.sh skips. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 27,
+      "gridPos": {
+        "x": 6,
+        "y": 53,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "mounted": {
+                  "color": "green",
+                  "index": 0
+                },
+                "not mounted": {
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT if(JSONExtract(b, 'nas_mounted', 'Nullable(Float64)') = 1, 'mounted', 'not mounted') AS value FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'orchestrator' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host)"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Mac report",
+      "description": "Age of the last report of the Mac.",
+      "id": 28,
+      "gridPos": {
+        "x": 6,
+        "y": 57,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 120
+              },
+              {
+                "color": "red",
+                "value": 180
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "-",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT dateDiff('second', ts, now64(9)) AS value FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'orchestrator' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host)"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Free disk",
+      "description": "Free space of each machine over the time range (log scale).",
+      "id": 29,
+      "gridPos": {
+        "x": 12,
+        "y": 53,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decgbytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": 300000,
+            "scaleDistribution": {
+              "type": "log",
+              "log": 10
+            }
+          },
+          "displayName": "${__field.labels.name}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT toStartOfMinute(ts) AS time, host AS name, avg(JSONExtract(b, 'disk_free_gb', 'Nullable(Float64)')) AS free FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND $__timeFilter(Timestamp) UNION ALL SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'orchestrator' AND $__timeFilter(Timestamp)) GROUP BY time, name ORDER BY time"
+        }
+      ]
+    }
+  ]
+}
