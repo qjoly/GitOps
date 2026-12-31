@@ -2437,7 +2437,7 @@
     },
     {
       "type": "row",
-      "title": "Mac mini (orchestrator)",
+      "title": "Bento",
       "id": 24,
       "collapsed": false,
       "gridPos": {
@@ -2449,13 +2449,238 @@
       "panels": []
     },
     {
-      "type": "stat",
-      "title": "Free internal disk",
-      "description": "/System/Volumes/Data. Orange under 20 GB, red under 10 GB. Latest report of the machine (one per minute), whatever the time range.",
+      "type": "table",
+      "title": "Open issues per session",
+      "description": "Open Bento issues by the session that owns them; quentin: his inbox. Read by the Mac once a minute; report is the age of that reading.",
       "id": 25,
       "gridPos": {
         "x": 0,
         "y": 53,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "open"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "in_progress"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "report"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 120
+                    },
+                    {
+                      "color": "red",
+                      "value": 180
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT owner AS session, count() AS open, countIf(state = 'In Progress') AS in_progress, any(dateDiff('second', ts, now64(9))) AS report FROM (SELECT ts, i, n, JSONExtractString(i, 'owner') AS owner, JSONExtractString(i, 'state') AS state FROM (SELECT ts, i, n FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'issues' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host) ARRAY JOIN JSONExtractArrayRaw(b, 'issues') AS i, arrayEnumerate(JSONExtractArrayRaw(b, 'issues')) AS n)) GROUP BY owner ORDER BY owner = 'quentin' DESC, open DESC"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Open issues",
+      "description": "Quentin first, then by session. Read by the Mac once a minute; report is the age of that reading.",
+      "id": 26,
+      "gridPos": {
+        "x": 8,
+        "y": 53,
+        "w": 16,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "session"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "issue"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "state"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "labels"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "updated"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT owner AS session, JSONExtractString(i, 'key') AS issue, state, JSONExtractString(i, 'title') AS title, JSONExtractString(i, 'labels') AS labels, parseDateTimeBestEffortOrNull(JSONExtractString(i, 'updated')) AS updated FROM (SELECT ts, i, n, JSONExtractString(i, 'owner') AS owner, JSONExtractString(i, 'state') AS state FROM (SELECT ts, i, n FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'issues' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host) ARRAY JOIN JSONExtractArrayRaw(b, 'issues') AS i, arrayEnumerate(JSONExtractArrayRaw(b, 'issues')) AS n)) ORDER BY owner = 'quentin' DESC, owner, state != 'In Progress', n"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Mac mini (orchestrator)",
+      "id": 27,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 62,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Free internal disk",
+      "description": "/System/Volumes/Data. Orange under 20 GB, red under 10 GB. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 28,
+      "gridPos": {
+        "x": 0,
+        "y": 63,
         "w": 6,
         "h": 4
       },
@@ -2523,10 +2748,10 @@
       "type": "stat",
       "title": "Last NAS backup",
       "description": "Age of the smash-bot bundle on the TrueNAS share; last known value when the share is not mounted. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 26,
+      "id": 29,
       "gridPos": {
         "x": 0,
-        "y": 57,
+        "y": 67,
         "w": 6,
         "h": 4
       },
@@ -2593,10 +2818,10 @@
       "type": "stat",
       "title": "NAS share",
       "description": "InfoTech mounted on the Mac; without it backup_to_nas.sh skips. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 27,
+      "id": 30,
       "gridPos": {
         "x": 6,
-        "y": 53,
+        "y": 63,
         "w": 6,
         "h": 4
       },
@@ -2669,10 +2894,10 @@
       "type": "stat",
       "title": "Mac report",
       "description": "Age of the last report of the Mac.",
-      "id": 28,
+      "id": 31,
       "gridPos": {
         "x": 6,
-        "y": 57,
+        "y": 67,
         "w": 6,
         "h": 4
       },
@@ -2740,10 +2965,10 @@
       "type": "timeseries",
       "title": "Free disk",
       "description": "Free space of each machine over the time range (log scale).",
-      "id": 29,
+      "id": 32,
       "gridPos": {
         "x": 12,
-        "y": 53,
+        "y": 63,
         "w": 12,
         "h": 8
       },
