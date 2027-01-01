@@ -1296,13 +1296,299 @@
       ]
     },
     {
-      "type": "row",
-      "title": "StackMac queue",
+      "type": "table",
+      "title": "Occupancy, last 24 h",
+      "description": "Share of the last 24 h, whatever the time range. occupied: a game runs, or a learner or queued job computes. excused: ACE Music, a player, or the PAUSE marker of a live run. no_report: collector or machine down. idle_for: current idle time; Discord alert at 20 min, once per episode.",
       "id": 10,
-      "collapsed": false,
       "gridPos": {
         "x": 0,
         "y": 24,
+        "w": 12,
+        "h": 6
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "machine"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "occupied"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 60
+                    },
+                    {
+                      "color": "green",
+                      "value": 85
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "excused_pct"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "displayName",
+                "value": "excused"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "idle"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 15
+                    },
+                    {
+                      "color": "red",
+                      "value": 40
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "no_report"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "idle_for"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "unit",
+                "value": "dthms"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 600
+                    },
+                    {
+                      "color": "red",
+                      "value": 1200
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT * EXCEPT (whole) FROM (SELECT host AS machine, round(100 * countIf(busy = 1) / whole, 1) AS occupied, round(100 * countIf(excused) / whole, 1) AS excused_pct, round(100 * countIf(busy = 0 AND NOT excused) / whole, 1) AS idle, round(100 * (whole - count()) / whole, 1) AS no_report, greatest(1440, count()) AS whole, argMax(idle_s, ts) AS idle_for FROM (SELECT host, ts, ifNull(JSONExtract(b, 'busy', 'Nullable(Float64)'), toFloat64(JSONExtractString(b, 'state') = 'running' OR JSONExtract(b, 'games', 'Nullable(Float64)') > 0)) AS busy, (ifNull(JSONExtract(b, 'busy', 'Nullable(Float64)'), toFloat64(JSONExtractString(b, 'state') = 'running' OR JSONExtract(b, 'games', 'Nullable(Float64)') > 0)) = 0 AND (JSONExtractString(b, 'idle_reason') != '' OR (JSONExtract(b, 'busy', 'Nullable(Float64)') IS NULL AND match(JSONExtractString(b, 'reason'), 'ACE Music|player')))) AS excused, JSONExtract(b, 'idle_s', 'Nullable(Float64)') AS idle_s FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND Timestamp > now() - INTERVAL 24 HOUR)) GROUP BY host) ORDER BY machine"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Occupancy per hour",
+      "description": "Share of each hour when the machine was occupied, over the time range.",
+      "id": 11,
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 6
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": 300000
+          },
+          "displayName": "${__field.labels.name}",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT toStartOfHour(ts) AS time, host AS name, round(100 * avg(ifNull(JSONExtract(b, 'busy', 'Nullable(Float64)'), toFloat64(JSONExtractString(b, 'state') = 'running' OR JSONExtract(b, 'games', 'Nullable(Float64)') > 0))), 1) AS occupied FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND $__timeFilter(Timestamp)) GROUP BY time, name ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "StackMac queue",
+      "id": 12,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 30,
         "w": 24,
         "h": 1
       },
@@ -1312,10 +1598,10 @@
       "type": "stat",
       "title": "Jobs left",
       "description": "Lines still in jobs.txt. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 11,
+      "id": 13,
       "gridPos": {
         "x": 0,
-        "y": 25,
+        "y": 31,
         "w": 4,
         "h": 4
       },
@@ -1374,10 +1660,10 @@
       "type": "stat",
       "title": "Queue runner",
       "description": "run_queue.sh process. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 12,
+      "id": 14,
       "gridPos": {
         "x": 0,
-        "y": 29,
+        "y": 35,
         "w": 4,
         "h": 4
       },
@@ -1450,10 +1736,10 @@
       "type": "table",
       "title": "Next jobs",
       "description": "jobs.txt, next job first. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 13,
+      "id": 15,
       "gridPos": {
         "x": 4,
-        "y": 25,
+        "y": 31,
         "w": 10,
         "h": 8
       },
@@ -1517,10 +1803,10 @@
       "type": "table",
       "title": "Jobs done",
       "description": "The last 25 lines of done.txt, newest first. rc 130 or 143: stopped by someone. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 14,
+      "id": 16,
       "gridPos": {
         "x": 14,
-        "y": 25,
+        "y": 31,
         "w": 10,
         "h": 8
       },
@@ -1621,11 +1907,11 @@
     {
       "type": "row",
       "title": "Bazzite NN",
-      "id": 15,
+      "id": 17,
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 39,
         "w": 24,
         "h": 1
       },
@@ -1635,10 +1921,10 @@
       "type": "stat",
       "title": "BC12 recording",
       "description": "rec-bz.sh process and the job it is on. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 16,
+      "id": 18,
       "gridPos": {
         "x": 0,
-        "y": 34,
+        "y": 40,
         "w": 6,
         "h": 4
       },
@@ -1697,10 +1983,10 @@
       "type": "stat",
       "title": "Recording matches left",
       "description": "Current job plus the jobs not started, 250 matches each. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 17,
+      "id": 19,
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 44,
         "w": 3,
         "h": 4
       },
@@ -1759,10 +2045,10 @@
       "type": "stat",
       "title": "Recording ETA",
       "description": "Matches left at the pace of the last 30 matches. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 18,
+      "id": 20,
       "gridPos": {
         "x": 3,
-        "y": 38,
+        "y": 44,
         "w": 3,
         "h": 4
       },
@@ -1821,10 +2107,10 @@
       "type": "table",
       "title": "PPO runs (training win rates)",
       "description": "learner.json and learner.log. One update is 8 episodes, so read win_rate_10 (last 10 updates). paused_for: age of the PAUSE file. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 19,
+      "id": 21,
       "gridPos": {
         "x": 6,
-        "y": 34,
+        "y": 40,
         "w": 12,
         "h": 8
       },
@@ -2084,10 +2370,10 @@
       "type": "table",
       "title": "tmux nn-*",
       "description": "busy: a command runs in the pane; done: the script ended. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 20,
+      "id": 22,
       "gridPos": {
         "x": 18,
-        "y": 34,
+        "y": 40,
         "w": 6,
         "h": 8
       },
@@ -2162,11 +2448,11 @@
     {
       "type": "row",
       "title": "Win rate - Reference: rule bot",
-      "id": 21,
+      "id": 23,
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 42,
+        "y": 48,
         "w": 24,
         "h": 1
       },
@@ -2176,10 +2462,10 @@
       "type": "table",
       "title": "Rule bot: win rate per run",
       "description": "Rule bot (TerryBot and its variants), no neural network. Drills, probes, checks and tuner candidates are left out. last_n: the last ${n} matches. Last 7 days, whatever the time range.",
-      "id": 22,
+      "id": 24,
       "gridPos": {
         "x": 0,
-        "y": 43,
+        "y": 49,
         "w": 12,
         "h": 8
       },
@@ -2367,10 +2653,10 @@
       "type": "table",
       "title": "Rule bot: win rate per job",
       "description": "Win rate of each job, from its result log; live telemetry for the running one. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 23,
+      "id": 25,
       "gridPos": {
         "x": 12,
-        "y": 43,
+        "y": 49,
         "w": 12,
         "h": 8
       },
@@ -2562,10 +2848,10 @@
       "type": "timeseries",
       "title": "Rule bot: rolling win rate",
       "description": "Rule bot (TerryBot and its variants), no neural network. Drills, probes, checks and tuner candidates are left out. Win rate over the last ${n} matches of each machine and run.",
-      "id": 24,
+      "id": 26,
       "gridPos": {
         "x": 0,
-        "y": 51,
+        "y": 57,
         "w": 24,
         "h": 7
       },
@@ -2616,11 +2902,11 @@
     {
       "type": "row",
       "title": "Win rate - Training: PPO rollouts",
-      "id": 25,
+      "id": 27,
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 58,
+        "y": 64,
         "w": 24,
         "h": 1
       },
@@ -2630,10 +2916,10 @@
       "type": "table",
       "title": "PPO training: win rate per run",
       "description": "PPO rollouts (nn-rl-*), without the drills mixed into them. The network samples its moves to explore, so this is not its real strength: read the paired evals for that. last_n: the last ${n} matches. Last 7 days, whatever the time range.",
-      "id": 26,
+      "id": 28,
       "gridPos": {
         "x": 0,
-        "y": 59,
+        "y": 65,
         "w": 12,
         "h": 8
       },
@@ -2821,10 +3107,10 @@
       "type": "timeseries",
       "title": "PPO training: rolling win rate",
       "description": "PPO rollouts (nn-rl-*), without the drills mixed into them. The network samples its moves to explore, so this is not its real strength: read the paired evals for that. Win rate over the last ${n} matches of each machine and run.",
-      "id": 27,
+      "id": 29,
       "gridPos": {
         "x": 12,
-        "y": 59,
+        "y": 65,
         "w": 12,
         "h": 8
       },
@@ -2875,11 +3161,11 @@
     {
       "type": "row",
       "title": "Win rate - Paired evals: 48 fixed matches per model",
-      "id": 28,
+      "id": 30,
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 67,
+        "y": 73,
         "w": 24,
         "h": 1
       },
@@ -2889,10 +3175,10 @@
       "type": "table",
       "title": "Paired evals: win rate per model",
       "description": "nn-paired-* runs: each model plays the same fixed list of 48 matches. Compare models here only. A model may have played its list on two machines; more than 48 matches means some were replayed. Last 7 days, whatever the time range.",
-      "id": 29,
+      "id": 31,
       "gridPos": {
         "x": 0,
-        "y": 68,
+        "y": 74,
         "w": 24,
         "h": 9
       },
@@ -3023,11 +3309,11 @@
     {
       "type": "row",
       "title": "Bento",
-      "id": 30,
+      "id": 32,
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 77,
+        "y": 83,
         "w": 24,
         "h": 1
       },
@@ -3037,10 +3323,10 @@
       "type": "table",
       "title": "Open issues per session",
       "description": "Open Bento issues by the session that owns them; quentin: his inbox. Read by the Mac once a minute; report is the age of that reading.",
-      "id": 31,
+      "id": 33,
       "gridPos": {
         "x": 0,
-        "y": 78,
+        "y": 84,
         "w": 8,
         "h": 9
       },
@@ -3146,10 +3432,10 @@
       "type": "table",
       "title": "Open issues",
       "description": "Quentin first, then by session. Read by the Mac once a minute; report is the age of that reading.",
-      "id": 32,
+      "id": 34,
       "gridPos": {
         "x": 8,
-        "y": 78,
+        "y": 84,
         "w": 16,
         "h": 9
       },
@@ -3248,11 +3534,11 @@
     {
       "type": "row",
       "title": "Mac mini (orchestrator)",
-      "id": 33,
+      "id": 35,
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 87,
+        "y": 93,
         "w": 24,
         "h": 1
       },
@@ -3262,10 +3548,10 @@
       "type": "stat",
       "title": "Free internal disk",
       "description": "/System/Volumes/Data. Orange under 20 GB, red under 10 GB. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 34,
+      "id": 36,
       "gridPos": {
         "x": 0,
-        "y": 88,
+        "y": 94,
         "w": 6,
         "h": 4
       },
@@ -3333,10 +3619,10 @@
       "type": "stat",
       "title": "Last NAS backup",
       "description": "Age of the smash-bot bundle on the TrueNAS share; last known value when the share is not mounted. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 35,
+      "id": 37,
       "gridPos": {
         "x": 0,
-        "y": 92,
+        "y": 98,
         "w": 6,
         "h": 4
       },
@@ -3403,10 +3689,10 @@
       "type": "stat",
       "title": "NAS share",
       "description": "InfoTech mounted on the Mac; without it backup_to_nas.sh skips. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 36,
+      "id": 38,
       "gridPos": {
         "x": 6,
-        "y": 88,
+        "y": 94,
         "w": 6,
         "h": 4
       },
@@ -3479,10 +3765,10 @@
       "type": "stat",
       "title": "Mac report",
       "description": "Age of the last report of the Mac.",
-      "id": 37,
+      "id": 39,
       "gridPos": {
         "x": 6,
-        "y": 92,
+        "y": 98,
         "w": 6,
         "h": 4
       },
@@ -3550,10 +3836,10 @@
       "type": "timeseries",
       "title": "Free disk",
       "description": "Free space of each machine over the time range (log scale).",
-      "id": 38,
+      "id": 40,
       "gridPos": {
         "x": 12,
-        "y": 88,
+        "y": 94,
         "w": 12,
         "h": 8
       },
