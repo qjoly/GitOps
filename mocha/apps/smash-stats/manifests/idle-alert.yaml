@@ -1,0 +1,66 @@
+# Discord alert when a smash-bot trainer is idle or silent for 20 min.
+# idle_alert.py is a copy of otel/bot/idle_alert.py in the smash-stats repo.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: smash-bot-idle-alert
+  labels:
+    app: smash-bot-idle-alert
+spec:
+  schedule: "*/2 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 90
+      template:
+        metadata:
+          labels:
+            app: smash-bot-idle-alert
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: alert
+              image: python:3.15-alpine
+              command: ["python", "/script/idle_alert.py"]
+              env:
+                - name: CLICKHOUSE_URL
+                  value: http://signoz-clickhouse.signoz.svc.cluster.local:8123
+                - name: CLICKHOUSE_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: smash-stats
+                      key: clickhouse_password
+                - name: DISCORD_WEBHOOK
+                  valueFrom:
+                    secretKeyRef:
+                      name: smash-bot-discord
+                      key: webhook
+                      optional: true
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              volumeMounts:
+                - name: script
+                  mountPath: /script
+                  readOnly: true
+          volumes:
+            - name: script
+              configMap:
+                name: smash-bot-idle-alert

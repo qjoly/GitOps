@@ -6,3 +6,8 @@ resources:
   - collector.yaml
   - ingress.yaml
   - networkpolicy.yaml
+  - idle-alert.yaml
+configMapGenerator:
+  - name: smash-bot-idle-alert
+    files:
+      - idle_alert.py
