@@ -1,0 +1,3525 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "name": "Milestones",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "signoz-clickhouse"
+        },
+        "enable": true,
+        "iconColor": "purple",
+        "target": {
+          "refId": "Anno",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT ts AS time, JSONExtractString(b, 'title') AS text, 'milestone' AS tags FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'milestone' AND 1 ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) WHERE ts >= $__fromTime AND ts <= $__toTime ORDER BY ts DESC LIMIT 1 BY text"
+        }
+      }
+    ]
+  },
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "title": "Smash Bot Progress",
+  "uid": "smash-bot-progress",
+  "timezone": "browser",
+  "description": "Long-term progress of the smash-bot: model ladder, play quality, techniques, benches, training, compute, records.",
+  "tags": [
+    "smash",
+    "smash-bot",
+    "clickhouse"
+  ],
+  "time": {
+    "from": "now-14d",
+    "to": "now"
+  },
+  "refresh": "15m",
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "smash-bot",
+      "tags": [
+        "smash-bot"
+      ],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "model",
+        "label": "Model (option table)",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "signoz-clickhouse"
+        },
+        "multi": false,
+        "includeAll": false,
+        "current": {},
+        "options": [],
+        "refresh": 1,
+        "sort": 0,
+        "query": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT model FROM (SELECT model, min(ts) AS since FROM (SELECT * FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) WHERE list = 'paired' AND model NOT LIKE 'teacher%') GROUP BY model) ORDER BY since DESC"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Model ladder: paired evals, every model plays the same matches",
+      "id": 1,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "barchart",
+      "title": "Win rate per model, fixed list (lines: rule bot C 37 %, frozen rule bot 75 %)",
+      "description": "Paired evals only: 48 fixed matches against level 9 CPUs (4 characters x 3 stages x 4 draws), all time, whatever the time range. Oldest model on the left. Two rule bots: C (213 matches) is the one the gates compare to; the frozen one has 5 more rules and won 36 of 48 on the same 12 matchups, but these rules were picked on this very list, so it flatters it. bc: imitation of the rule bot; ppo: then trained by playing; uN: after N PPO updates; -d4: 4 frames of delay; -m, -md: reruns with another code version.",
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 14,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 75,
+            "lineWidth": 0,
+            "axisSoftMin": 0,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 36.6
+              },
+              {
+                "color": "red",
+                "value": 75.0
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "model",
+        "showValue": "always",
+        "groupWidth": 0.8,
+        "barWidth": 0.9,
+        "xTickLabelRotation": -30,
+        "text": {
+          "valueSize": 13
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT model, rate AS `fixed list` FROM (SELECT model, list, ended, n, wins, round(100 * wins / n, 1) AS rate, round(100 * arrayAvg(gaps), 1) AS gap, round(arrayCount(m -> abs(arraySum(arrayMap((g, i) -> if(bitTest(m, i - 1), g, -g), gaps, arrayEnumerate(gaps)))) >= abs(arraySum(gaps)) - 1e-9, range(toUInt32(exp2(length(gaps))))) / exp2(length(gaps)), 3) AS p FROM (SELECT m.list AS list, m.model AS model, max(m.ended) AS ended, sum(m.n) AS n, sum(m.wins) AS wins, groupArray(m.rate - if(m.list = 'paired', (map('cloud|battle_field', 0.222222, 'cloud|battle_field_s', 0.444444, 'cloud|end', 0.277778, 'fox|battle_field', 0.444444, 'fox|battle_field_s', 0.555556, 'fox|end', 0.500000, 'mario|battle_field', 0.333333, 'mario|battle_field_s', 0.166667, 'mario|end', 0.222222, 'pikachu|battle_field', 0.277778, 'pikachu|battle_field_s', 0.611111, 'pikachu|end', 0.333333))[concat(m.opponent, '|', m.stage)], t.rate)) AS gaps FROM (SELECT list, model, max(ts) AS ended, opponent, stage, count() AS n, sum(won) AS wins, avg(won) AS rate FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) GROUP BY list, model, opponent, stage) AS m LEFT JOIN (SELECT * FROM (SELECT list, model, max(ts) AS ended, opponent, stage, count() AS n, sum(won) AS wins, avg(won) AS rate FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) GROUP BY list, model, opponent, stage) WHERE model = 'teacher') AS t ON t.list = m.list AND t.opponent = m.opponent AND t.stage = m.stage WHERE m.list IN ('paired', 'ho') AND m.model NOT LIKE 'teacher%' GROUP BY list, model)) WHERE list = 'paired' ORDER BY ended"
+        }
+      ]
+    },
+    {
+      "type": "barchart",
+      "title": "Win rate per model, held-out list",
+      "description": "Paired evals on 6 characters and 2 stages never used in training (SMA-75), 48 matches, all time. A gain here is not memorised. teacher: rule bot C on the same matches; the frozen rule bot has not played them.",
+      "id": 3,
+      "gridPos": {
+        "x": 14,
+        "y": 1,
+        "w": 10,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 75,
+            "lineWidth": 0,
+            "axisSoftMin": 0
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "model",
+        "showValue": "always",
+        "groupWidth": 0.8,
+        "barWidth": 0.9,
+        "xTickLabelRotation": -30,
+        "text": {
+          "valueSize": 13
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT model, round(100 * avg(won), 1) AS `held-out list` FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) WHERE list = 'ho' GROUP BY model ORDER BY model != 'teacher', max(ts)"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Best model so far",
+      "description": "Each point: one model of the fixed list, placed at the end of its eval. Line: the best win rate to date. Dashed marks: milestones.",
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 7,
+            "showPoints": "always",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "displayName": "${__field.name}",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "model"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "best so far"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineInterpolation",
+                "value": "stepAfter"
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT time, toFloat64(rate) AS `model`, max(rate) OVER (ORDER BY time) AS `best so far` FROM (SELECT max(ts) AS time, model, round(100 * avg(won), 1) AS rate FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) WHERE list = 'paired' AND model NOT LIKE 'teacher%' GROUP BY model) ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Ladder",
+      "description": "Paired evals only: 48 fixed matches against level 9 CPUs (4 characters x 3 stages x 4 draws), all time, whatever the time range. gap: win rate minus rule bot C (not the stronger frozen one), mean over the 12 matchups. p: exact sign-flip test over these 12 matchups (the strict one: the CPUs replay the same 12 behaviours); green below 0.05. Less than 48 matches: a pause cut the list. Fixed list against C over all its lists, held-out against C on the same matches. probe: koopa and purin, 12 matches per seed; too few to conclude alone.",
+      "id": 5,
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "model"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "evaluated"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fixed_wins"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "fixed: wins"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fixed_n"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "of"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fixed_rate"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "fixed: win rate"
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fixed_gap"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "fixed: gap"
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fixed_p"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "fixed: p"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.05
+                    },
+                    {
+                      "color": "text",
+                      "value": 0.1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ho_wins"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "held-out: wins"
+              },
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ho_rate"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "held-out: win rate"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 135
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ho_gap"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "held-out: gap"
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ho_p"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "held-out: p"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.05
+                    },
+                    {
+                      "color": "text",
+                      "value": 0.1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "probe"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "probe: wins"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT f.model AS model, f.ended AS evaluated, f.wins AS fixed_wins, f.n AS fixed_n, f.rate AS fixed_rate, f.gap AS fixed_gap, f.p AS fixed_p, h.wins AS ho_wins, h.rate AS ho_rate, h.gap AS ho_gap, h.p AS ho_p, if(k.n > 0, concat(toString(k.wins), ' / ', toString(k.n)), '') AS probe FROM (SELECT * FROM (SELECT model, list, ended, n, wins, round(100 * wins / n, 1) AS rate, round(100 * arrayAvg(gaps), 1) AS gap, round(arrayCount(m -> abs(arraySum(arrayMap((g, i) -> if(bitTest(m, i - 1), g, -g), gaps, arrayEnumerate(gaps)))) >= abs(arraySum(gaps)) - 1e-9, range(toUInt32(exp2(length(gaps))))) / exp2(length(gaps)), 3) AS p FROM (SELECT m.list AS list, m.model AS model, max(m.ended) AS ended, sum(m.n) AS n, sum(m.wins) AS wins, groupArray(m.rate - if(m.list = 'paired', (map('cloud|battle_field', 0.222222, 'cloud|battle_field_s', 0.444444, 'cloud|end', 0.277778, 'fox|battle_field', 0.444444, 'fox|battle_field_s', 0.555556, 'fox|end', 0.500000, 'mario|battle_field', 0.333333, 'mario|battle_field_s', 0.166667, 'mario|end', 0.222222, 'pikachu|battle_field', 0.277778, 'pikachu|battle_field_s', 0.611111, 'pikachu|end', 0.333333))[concat(m.opponent, '|', m.stage)], t.rate)) AS gaps FROM (SELECT list, model, max(ts) AS ended, opponent, stage, count() AS n, sum(won) AS wins, avg(won) AS rate FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) GROUP BY list, model, opponent, stage) AS m LEFT JOIN (SELECT * FROM (SELECT list, model, max(ts) AS ended, opponent, stage, count() AS n, sum(won) AS wins, avg(won) AS rate FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) GROUP BY list, model, opponent, stage) WHERE model = 'teacher') AS t ON t.list = m.list AND t.opponent = m.opponent AND t.stage = m.stage WHERE m.list IN ('paired', 'ho') AND m.model NOT LIKE 'teacher%' GROUP BY list, model)) WHERE list = 'paired') AS f LEFT JOIN (SELECT model, toNullable(wins) AS wins, toNullable(rate) AS rate, toNullable(gap) AS gap, toNullable(p) AS p FROM (SELECT model, list, ended, n, wins, round(100 * wins / n, 1) AS rate, round(100 * arrayAvg(gaps), 1) AS gap, round(arrayCount(m -> abs(arraySum(arrayMap((g, i) -> if(bitTest(m, i - 1), g, -g), gaps, arrayEnumerate(gaps)))) >= abs(arraySum(gaps)) - 1e-9, range(toUInt32(exp2(length(gaps))))) / exp2(length(gaps)), 3) AS p FROM (SELECT m.list AS list, m.model AS model, max(m.ended) AS ended, sum(m.n) AS n, sum(m.wins) AS wins, groupArray(m.rate - if(m.list = 'paired', (map('cloud|battle_field', 0.222222, 'cloud|battle_field_s', 0.444444, 'cloud|end', 0.277778, 'fox|battle_field', 0.444444, 'fox|battle_field_s', 0.555556, 'fox|end', 0.500000, 'mario|battle_field', 0.333333, 'mario|battle_field_s', 0.166667, 'mario|end', 0.222222, 'pikachu|battle_field', 0.277778, 'pikachu|battle_field_s', 0.611111, 'pikachu|end', 0.333333))[concat(m.opponent, '|', m.stage)], t.rate)) AS gaps FROM (SELECT list, model, max(ts) AS ended, opponent, stage, count() AS n, sum(won) AS wins, avg(won) AS rate FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) GROUP BY list, model, opponent, stage) AS m LEFT JOIN (SELECT * FROM (SELECT list, model, max(ts) AS ended, opponent, stage, count() AS n, sum(won) AS wins, avg(won) AS rate FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) GROUP BY list, model, opponent, stage) WHERE model = 'teacher') AS t ON t.list = m.list AND t.opponent = m.opponent AND t.stage = m.stage WHERE m.list IN ('paired', 'ho') AND m.model NOT LIKE 'teacher%' GROUP BY list, model)) WHERE list = 'ho') AS h ON h.model = f.model LEFT JOIN (SELECT replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', '') AS model, sum(won) AS wins, count() AS n FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) WHERE splitByChar('-', run)[2] = 'probe' GROUP BY model) AS k ON k.model = f.model ORDER BY evaluated DESC"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Play quality per model, on the fixed list (SMA-70)",
+      "id": 6,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "barchart",
+      "title": "Stocks lost per match",
+      "description": "Paired evals only: 48 fixed matches against level 9 CPUs (4 characters x 3 stages x 4 draws), all time, whatever the time range. Means per match. Lower is better; 2 is a lost match.",
+      "id": 7,
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 75,
+            "lineWidth": 0,
+            "axisSoftMin": 0
+          },
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "model",
+        "showValue": "always",
+        "groupWidth": 0.8,
+        "barWidth": 0.9,
+        "xTickLabelRotation": -30,
+        "text": {
+          "valueSize": 13
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT model, round(lost, 2) AS `stocks lost` FROM (SELECT model, max(ts) AS ended, count() AS n, avg(stocks_lost) AS lost, avg(damage_taken) AS taken, avg(damage_dealt) AS dealt, avg(damage_per_opening) AS per_opening, avg(combos) AS combo_n, avgIf(combo_hits_avg, combos > 0) AS hits, max(combo_longest) AS longest, avg(kills_from_combo) AS kills, avg(techs_ok) AS techs FROM (SELECT * FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) WHERE list = 'paired' AND model NOT LIKE 'teacher%') GROUP BY model) ORDER BY ended"
+        }
+      ]
+    },
+    {
+      "type": "barchart",
+      "title": "Damage per opening",
+      "description": "Paired evals only: 48 fixed matches against level 9 CPUs (4 characters x 3 stages x 4 draws), all time, whatever the time range. Means per match. Damage dealt each time the bot gets in. Higher is better.",
+      "id": 8,
+      "gridPos": {
+        "x": 8,
+        "y": 28,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 75,
+            "lineWidth": 0,
+            "axisSoftMin": 0
+          },
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "model",
+        "showValue": "always",
+        "groupWidth": 0.8,
+        "barWidth": 0.9,
+        "xTickLabelRotation": -30,
+        "text": {
+          "valueSize": 13
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT model, round(per_opening, 1) AS `damage per opening` FROM (SELECT model, max(ts) AS ended, count() AS n, avg(stocks_lost) AS lost, avg(damage_taken) AS taken, avg(damage_dealt) AS dealt, avg(damage_per_opening) AS per_opening, avg(combos) AS combo_n, avgIf(combo_hits_avg, combos > 0) AS hits, max(combo_longest) AS longest, avg(kills_from_combo) AS kills, avg(techs_ok) AS techs FROM (SELECT * FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) WHERE list = 'paired' AND model NOT LIKE 'teacher%') GROUP BY model) ORDER BY ended"
+        }
+      ]
+    },
+    {
+      "type": "barchart",
+      "title": "Kills from a combo per match",
+      "description": "Paired evals only: 48 fixed matches against level 9 CPUs (4 characters x 3 stages x 4 draws), all time, whatever the time range. Means per match. KOs that end a true combo. Higher is better.",
+      "id": 9,
+      "gridPos": {
+        "x": 16,
+        "y": 28,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 75,
+            "lineWidth": 0,
+            "axisSoftMin": 0
+          },
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "model",
+        "showValue": "always",
+        "groupWidth": 0.8,
+        "barWidth": 0.9,
+        "xTickLabelRotation": -30,
+        "text": {
+          "valueSize": 13
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT model, round(kills, 2) AS `kills from combo` FROM (SELECT model, max(ts) AS ended, count() AS n, avg(stocks_lost) AS lost, avg(damage_taken) AS taken, avg(damage_dealt) AS dealt, avg(damage_per_opening) AS per_opening, avg(combos) AS combo_n, avgIf(combo_hits_avg, combos > 0) AS hits, max(combo_longest) AS longest, avg(kills_from_combo) AS kills, avg(techs_ok) AS techs FROM (SELECT * FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) WHERE list = 'paired' AND model NOT LIKE 'teacher%') GROUP BY model) ORDER BY ended"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Quality table",
+      "description": "Paired evals only: 48 fixed matches against level 9 CPUs (4 characters x 3 stages x 4 draws), all time, whatever the time range. Means per match. A combo is a true combo: two attacks or more, the foe never free in between. SD: blast-zone self-destructs, read from the kept traces only (SD traces: how many); empty when nobody counted them. Tech presses: inputs, not successful techs, which telemetry does not report.",
+      "id": 10,
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "model"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(stocks lost|SD|kills from combo)$/"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "punished / tech press"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kills from combo"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tech presses"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "hits / combo"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "damage / opening"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 145
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "longest combo"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "damage dealt"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "damage taken"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT q.model AS model, round(lost, 2) AS `stocks lost`, s.sd AS `SD`, s.traces AS `SD traces`, round(taken) AS `damage taken`, round(dealt) AS `damage dealt`, round(per_opening, 1) AS `damage / opening`, round(combo_n, 2) AS combos, round(hits, 2) AS `hits / combo`, longest AS `longest combo`, round(kills, 2) AS `kills from combo`, round(techs, 1) AS `tech presses`, round(100 * o.punished / nullIf(o.presses, 0)) AS `punished / tech press` FROM (SELECT model, max(ts) AS ended, count() AS n, avg(stocks_lost) AS lost, avg(damage_taken) AS taken, avg(damage_dealt) AS dealt, avg(damage_per_opening) AS per_opening, avg(combos) AS combo_n, avgIf(combo_hits_avg, combos > 0) AS hits, max(combo_longest) AS longest, avg(kills_from_combo) AS kills, avg(techs_ok) AS techs FROM (SELECT * FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) WHERE list = 'paired' AND model NOT LIKE 'teacher%') GROUP BY model) AS q LEFT JOIN (SELECT substring(run, 11) AS model, toNullable(round(JSONExtract(b, 'self_destructs', 'Nullable(Float64)') / JSONExtract(b, 'traces', 'Nullable(Float64)'), 2)) AS sd, toNullable(JSONExtract(b, 'traces', 'Nullable(Float64)')) AS traces FROM (SELECT run, b FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'self_destruct' AND 1 ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) ORDER BY ts DESC LIMIT 1 BY run)) AS s ON s.model = q.model LEFT JOIN (SELECT replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', '') AS model, sum(JSONExtract(b, 'used', 'Nullable(Float64)')) AS presses, sum(JSONExtract(b, 'punished', 'Nullable(Float64)')) AS punished FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'option' AND startsWith(LogAttributes['bot.run'], 'nn-paired-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) WHERE startsWith(JSONExtractString(b, 'option'), 'tech_') GROUP BY model) AS o ON o.model = q.model ORDER BY ended DESC"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Techniques",
+      "id": 11,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Uses per match",
+      "description": "Paired evals, fixed list, oldest model on the left, all time. Empty: never used, or the move did not exist yet for that model. How often each model picks each family of moves. Run and walk are not reported as options. ",
+      "id": 12,
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 24,
+        "h": 18
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center",
+            "minWidth": 62,
+            "cellOptions": {
+              "type": "color-background",
+              "mode": "basic"
+            }
+          },
+          "unit": "none",
+          "decimals": 1,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "color": "transparent",
+                  "text": " ",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "rgba(87,148,242,0.15)",
+                "value": 0.5
+              },
+              {
+                "color": "rgba(87,148,242,0.35)",
+                "value": 2
+              },
+              {
+                "color": "rgba(87,148,242,0.6)",
+                "value": 8
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "family\\column"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "technique"
+              },
+              {
+                "id": "custom.width",
+                "value": 165
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "column",
+            "rowField": "family",
+            "valueField": "value",
+            "emptyValue": "null"
+          }
+        }
+      ],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT u.family AS family, replaceOne(u.model, 'ppo-', '') AS column, round(u.used / p.n, 1) AS value FROM (SELECT family, replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', '') AS model, sum(used) AS used, sum(hit) AS hit, sum(punished) AS punished FROM (SELECT ts, run, option, multiIf(match(option, '^parry$'), 'parry', match(option, '^sdi_'), 'SDI', match(option, '^tech_(in_place|roll|wall)'), 'tech', match(option, '^getup_'), 'getup', match(option, '^ledge_'), 'ledge options', match(option, '^(land_|airdodge_b$)'), 'landing options', match(option, '^(recover_|upb_|bk_)'), 'recovery', match(option, '_cmd$'), 'command inputs', match(option, '^jab_jab_dunk$'), 'jab, jab, Power Dunk', match(option, '^grab(_dash|_oos|_shield)?$'), 'grab', match(option, '^sh_'), 'short hop', match(option, '^fastfall$'), 'fast-fall', match(option, '^dash_attack$'), 'dash attack', match(option, '^[fud]smash_hold$'), 'held smash', match(option, '^oos_[^w]'), 'out of shield', match(option, '^(jab|ftilt|utilt|dtilt|fsmash|usmash|dsmash)$'), 'ground normals', match(option, '^([nfbud]air)$'), 'aerials', '') AS family, JSONExtract(b, 'used', 'Nullable(Float64)') AS used, JSONExtract(b, 'hit', 'Nullable(Float64)') AS hit, JSONExtract(b, 'whiff', 'Nullable(Float64)') AS whiff, JSONExtract(b, 'punished', 'Nullable(Float64)') AS punished, JSONExtract(b, 'blocked', 'Nullable(Float64)') AS blocked FROM (SELECT *, JSONExtractString(b, 'option') AS option FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'option' AND startsWith(LogAttributes['bot.run'], 'nn-paired-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)))) WHERE family != '' GROUP BY family, model) AS u JOIN (SELECT replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', '') AS model, count() AS n FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND startsWith(LogAttributes['bot.run'], 'nn-paired-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) GROUP BY model) AS p ON p.model = u.model JOIN (SELECT model, min(ts) AS since FROM (SELECT * FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) WHERE list = 'paired' AND model NOT LIKE 'teacher%') GROUP BY model) AS o ON o.model = u.model WHERE 1 ORDER BY o.since, family"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Hit rate (%)",
+      "description": "Paired evals, fixed list, oldest model on the left, all time. Empty: never used, or the move did not exist yet for that model. Share of uses where the foe takes damage within 45 frames; attacks only. Families used less than 10 times are left out.",
+      "id": 13,
+      "gridPos": {
+        "x": 0,
+        "y": 65,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center",
+            "minWidth": 62,
+            "cellOptions": {
+              "type": "color-background",
+              "mode": "basic"
+            }
+          },
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "color": "transparent",
+                  "text": " ",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "rgba(242,73,92,0.35)",
+                "value": null
+              },
+              {
+                "color": "rgba(255,152,48,0.35)",
+                "value": 25
+              },
+              {
+                "color": "rgba(115,191,105,0.4)",
+                "value": 40
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "family\\column"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "technique"
+              },
+              {
+                "id": "custom.width",
+                "value": 165
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "column",
+            "rowField": "family",
+            "valueField": "value",
+            "emptyValue": "null"
+          }
+        }
+      ],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT u.family AS family, replaceOne(u.model, 'ppo-', '') AS column, round(100 * u.hit / u.used) AS value FROM (SELECT family, replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', '') AS model, sum(used) AS used, sum(hit) AS hit, sum(punished) AS punished FROM (SELECT ts, run, option, multiIf(match(option, '^parry$'), 'parry', match(option, '^sdi_'), 'SDI', match(option, '^tech_(in_place|roll|wall)'), 'tech', match(option, '^getup_'), 'getup', match(option, '^ledge_'), 'ledge options', match(option, '^(land_|airdodge_b$)'), 'landing options', match(option, '^(recover_|upb_|bk_)'), 'recovery', match(option, '_cmd$'), 'command inputs', match(option, '^jab_jab_dunk$'), 'jab, jab, Power Dunk', match(option, '^grab(_dash|_oos|_shield)?$'), 'grab', match(option, '^sh_'), 'short hop', match(option, '^fastfall$'), 'fast-fall', match(option, '^dash_attack$'), 'dash attack', match(option, '^[fud]smash_hold$'), 'held smash', match(option, '^oos_[^w]'), 'out of shield', match(option, '^(jab|ftilt|utilt|dtilt|fsmash|usmash|dsmash)$'), 'ground normals', match(option, '^([nfbud]air)$'), 'aerials', '') AS family, JSONExtract(b, 'used', 'Nullable(Float64)') AS used, JSONExtract(b, 'hit', 'Nullable(Float64)') AS hit, JSONExtract(b, 'whiff', 'Nullable(Float64)') AS whiff, JSONExtract(b, 'punished', 'Nullable(Float64)') AS punished, JSONExtract(b, 'blocked', 'Nullable(Float64)') AS blocked FROM (SELECT *, JSONExtractString(b, 'option') AS option FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'option' AND startsWith(LogAttributes['bot.run'], 'nn-paired-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)))) WHERE family != '' GROUP BY family, model) AS u JOIN (SELECT replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', '') AS model, count() AS n FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND startsWith(LogAttributes['bot.run'], 'nn-paired-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) GROUP BY model) AS p ON p.model = u.model JOIN (SELECT model, min(ts) AS since FROM (SELECT * FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) WHERE list = 'paired' AND model NOT LIKE 'teacher%') GROUP BY model) AS o ON o.model = u.model WHERE u.used >= 10 AND u.family NOT IN ('parry', 'fast-fall', 'SDI', 'tech', 'getup', 'landing options', 'ledge options', 'recovery') ORDER BY o.since, family"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Punished rate (%)",
+      "description": "Paired evals, fixed list, oldest model on the left, all time. Empty: never used, or the move did not exist yet for that model. hit: the foe takes damage within 45 frames; punished: the bot is hit first; whiff: neither. For a defensive move (parry, tech, SDI, landing), hit therefore means a counter-attack landed, not that the move worked. Families used less than 10 times are left out.",
+      "id": 14,
+      "gridPos": {
+        "x": 0,
+        "y": 74,
+        "w": 24,
+        "h": 17
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center",
+            "minWidth": 62,
+            "cellOptions": {
+              "type": "color-background",
+              "mode": "basic"
+            }
+          },
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "color": "transparent",
+                  "text": " ",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "rgba(115,191,105,0.4)",
+                "value": null
+              },
+              {
+                "color": "rgba(255,152,48,0.35)",
+                "value": 25
+              },
+              {
+                "color": "rgba(242,73,92,0.35)",
+                "value": 40
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "family\\column"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "technique"
+              },
+              {
+                "id": "custom.width",
+                "value": 165
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "column",
+            "rowField": "family",
+            "valueField": "value",
+            "emptyValue": "null"
+          }
+        }
+      ],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT u.family AS family, replaceOne(u.model, 'ppo-', '') AS column, round(100 * u.punished / u.used) AS value FROM (SELECT family, replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', '') AS model, sum(used) AS used, sum(hit) AS hit, sum(punished) AS punished FROM (SELECT ts, run, option, multiIf(match(option, '^parry$'), 'parry', match(option, '^sdi_'), 'SDI', match(option, '^tech_(in_place|roll|wall)'), 'tech', match(option, '^getup_'), 'getup', match(option, '^ledge_'), 'ledge options', match(option, '^(land_|airdodge_b$)'), 'landing options', match(option, '^(recover_|upb_|bk_)'), 'recovery', match(option, '_cmd$'), 'command inputs', match(option, '^jab_jab_dunk$'), 'jab, jab, Power Dunk', match(option, '^grab(_dash|_oos|_shield)?$'), 'grab', match(option, '^sh_'), 'short hop', match(option, '^fastfall$'), 'fast-fall', match(option, '^dash_attack$'), 'dash attack', match(option, '^[fud]smash_hold$'), 'held smash', match(option, '^oos_[^w]'), 'out of shield', match(option, '^(jab|ftilt|utilt|dtilt|fsmash|usmash|dsmash)$'), 'ground normals', match(option, '^([nfbud]air)$'), 'aerials', '') AS family, JSONExtract(b, 'used', 'Nullable(Float64)') AS used, JSONExtract(b, 'hit', 'Nullable(Float64)') AS hit, JSONExtract(b, 'whiff', 'Nullable(Float64)') AS whiff, JSONExtract(b, 'punished', 'Nullable(Float64)') AS punished, JSONExtract(b, 'blocked', 'Nullable(Float64)') AS blocked FROM (SELECT *, JSONExtractString(b, 'option') AS option FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'option' AND startsWith(LogAttributes['bot.run'], 'nn-paired-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)))) WHERE family != '' GROUP BY family, model) AS u JOIN (SELECT replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', '') AS model, count() AS n FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND startsWith(LogAttributes['bot.run'], 'nn-paired-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) GROUP BY model) AS p ON p.model = u.model JOIN (SELECT model, min(ts) AS since FROM (SELECT * FROM (SELECT splitByChar('-', run)[2] AS list, replaceRegexpOne(replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', ''), '-v[0-9]+$', '') AS model, * FROM (SELECT * FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND match(LogAttributes['bot.run'], '^nn-(paired|ho|probe)-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY ts LIMIT 1 BY run, opponent, stage, seconds, damage_dealt, damage_taken) ORDER BY ts DESC LIMIT 4 BY run, opponent, stage)) WHERE list = 'paired' AND model NOT LIKE 'teacher%') GROUP BY model) AS o ON o.model = u.model WHERE u.used >= 10 ORDER BY o.since, family"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Defensive techniques in PPO training, uses per match",
+      "description": "PPO rollouts, one point per day and per family. Drills inside a rollout add their own uses: they start hit or at the ledge.",
+      "id": 15,
+      "gridPos": {
+        "x": 0,
+        "y": 91,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 7,
+            "showPoints": "always",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "displayName": "${__field.labels.name}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT toStartOfDay(ts, 'Europe/Paris') AS time, family AS name, round(sum(used) / any(n), 2) AS uses FROM (SELECT ts, run, option, multiIf(match(option, '^parry$'), 'parry', match(option, '^sdi_'), 'SDI', match(option, '^tech_(in_place|roll|wall)'), 'tech', match(option, '^getup_'), 'getup', match(option, '^ledge_'), 'ledge options', match(option, '^(land_|airdodge_b$)'), 'landing options', match(option, '^(recover_|upb_|bk_)'), 'recovery', match(option, '_cmd$'), 'command inputs', match(option, '^jab_jab_dunk$'), 'jab, jab, Power Dunk', match(option, '^grab(_dash|_oos|_shield)?$'), 'grab', match(option, '^sh_'), 'short hop', match(option, '^fastfall$'), 'fast-fall', match(option, '^dash_attack$'), 'dash attack', match(option, '^[fud]smash_hold$'), 'held smash', match(option, '^oos_[^w]'), 'out of shield', match(option, '^(jab|ftilt|utilt|dtilt|fsmash|usmash|dsmash)$'), 'ground normals', match(option, '^([nfbud]air)$'), 'aerials', '') AS family, JSONExtract(b, 'used', 'Nullable(Float64)') AS used, JSONExtract(b, 'hit', 'Nullable(Float64)') AS hit, JSONExtract(b, 'whiff', 'Nullable(Float64)') AS whiff, JSONExtract(b, 'punished', 'Nullable(Float64)') AS punished, JSONExtract(b, 'blocked', 'Nullable(Float64)') AS blocked FROM (SELECT *, JSONExtractString(b, 'option') AS option FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'option' AND $__timeFilter(Timestamp) AND multiIf(LogAttributes['bot.run'] = '' OR match(LogAttributes['bot.run'], 'drill|probe|check|smoke|debug|^progress-|^stackmac-|-rep$') OR LogAttributes['bot.mode'] IN ('versus', 'showcase', 'train'), 'other', match(LogAttributes['bot.run'], '^nn-(rl|ppo)-'), 'training', startsWith(LogAttributes['bot.run'], 'nn-paired-'), 'paired', startsWith(LogAttributes['bot.run'], 'nn-'), 'other', 'reference') = 'training' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)))) AS u JOIN (SELECT toStartOfDay(ts, 'Europe/Paris') AS day, count() AS n FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND $__timeFilter(Timestamp) AND multiIf(LogAttributes['bot.run'] = '' OR match(LogAttributes['bot.run'], 'drill|probe|check|smoke|debug|^progress-|^stackmac-|-rep$') OR LogAttributes['bot.mode'] IN ('versus', 'showcase', 'train'), 'other', match(LogAttributes['bot.run'], '^nn-(rl|ppo)-'), 'training', startsWith(LogAttributes['bot.run'], 'nn-paired-'), 'paired', startsWith(LogAttributes['bot.run'], 'nn-'), 'other', 'reference') = 'training' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) GROUP BY day) AS m ON m.day = toStartOfDay(ts, 'Europe/Paris') WHERE family IN ('parry', 'SDI', 'tech', 'ledge options', 'landing options', 'fast-fall') GROUP BY time, name ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Every option of one model",
+      "description": "Paired evals, fixed list. Pick the model at the top of the page. hit: the foe takes damage within 45 frames; punished: the bot is hit first; whiff: neither. For a defensive move (parry, tech, SDI, landing), hit therefore means a counter-attack landed, not that the move worked. ",
+      "id": 16,
+      "gridPos": {
+        "x": 12,
+        "y": 91,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT option, sum(used) AS uses, round(100 * sum(hit) / uses) AS `hit %`, round(100 * sum(whiff) / uses) AS `whiff %`, round(100 * sum(punished) / uses) AS `punished %`, round(100 * sum(blocked) / uses) AS `blocked %` FROM (SELECT ts, run, option, multiIf(match(option, '^parry$'), 'parry', match(option, '^sdi_'), 'SDI', match(option, '^tech_(in_place|roll|wall)'), 'tech', match(option, '^getup_'), 'getup', match(option, '^ledge_'), 'ledge options', match(option, '^(land_|airdodge_b$)'), 'landing options', match(option, '^(recover_|upb_|bk_)'), 'recovery', match(option, '_cmd$'), 'command inputs', match(option, '^jab_jab_dunk$'), 'jab, jab, Power Dunk', match(option, '^grab(_dash|_oos|_shield)?$'), 'grab', match(option, '^sh_'), 'short hop', match(option, '^fastfall$'), 'fast-fall', match(option, '^dash_attack$'), 'dash attack', match(option, '^[fud]smash_hold$'), 'held smash', match(option, '^oos_[^w]'), 'out of shield', match(option, '^(jab|ftilt|utilt|dtilt|fsmash|usmash|dsmash)$'), 'ground normals', match(option, '^([nfbud]air)$'), 'aerials', '') AS family, JSONExtract(b, 'used', 'Nullable(Float64)') AS used, JSONExtract(b, 'hit', 'Nullable(Float64)') AS hit, JSONExtract(b, 'whiff', 'Nullable(Float64)') AS whiff, JSONExtract(b, 'punished', 'Nullable(Float64)') AS punished, JSONExtract(b, 'blocked', 'Nullable(Float64)') AS blocked FROM (SELECT *, JSONExtractString(b, 'option') AS option FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'option' AND startsWith(LogAttributes['bot.run'], 'nn-paired-') ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)))) WHERE replaceRegexpOne(run, '^nn-(paired|ho|probe)-|-v[0-9]+$', '') = '${model}' GROUP BY option HAVING uses > 0 ORDER BY uses DESC"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Benches",
+      "id": 17,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 101,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Ledge-trap bench",
+      "description": "A scripted foe hangs at the ledge and picks each option in turn, 252 episodes. total: releases where Terry hits by 60 frames after. Per option: hits over the 42 episodes; drop does not measure anything yet (SMA-60). Target for the network: beat 60 %. New benches are picked up within 40 minutes.",
+      "id": 18,
+      "gridPos": {
+        "x": 0,
+        "y": 102,
+        "w": 24,
+        "h": 6
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "played"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "arm"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 270
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "total"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "total"
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 50
+                    },
+                    {
+                      "color": "green",
+                      "value": 60.5
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "wait"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "neutral"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "roll"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "jump"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "attack"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "drop"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT ts AS played, transform(run, ['sma47', 'sma43a', 'sma43'], ['rule bot, parry (baseline)', 'rule bot, new base', 'rule bot, new base + ledge_trap'], run) AS arm, JSONExtract(b, 'hit', 'Nullable(Float64)') AS hits, JSONExtract(b, 'released', 'Nullable(Float64)') AS releases, round(100 * hits / releases) AS total, toNullable(round(100 * JSONExtractFloat(b, 'options', 'wait', 'hit') / JSONExtractFloat(b, 'options', 'wait', 'episodes'))) AS `wait`, toNullable(round(100 * JSONExtractFloat(b, 'options', 'neutral', 'hit') / JSONExtractFloat(b, 'options', 'neutral', 'episodes'))) AS `neutral`, toNullable(round(100 * JSONExtractFloat(b, 'options', 'roll', 'hit') / JSONExtractFloat(b, 'options', 'roll', 'episodes'))) AS `roll`, toNullable(round(100 * JSONExtractFloat(b, 'options', 'jump', 'hit') / JSONExtractFloat(b, 'options', 'jump', 'episodes'))) AS `jump`, toNullable(round(100 * JSONExtractFloat(b, 'options', 'attack', 'hit') / JSONExtractFloat(b, 'options', 'attack', 'episodes'))) AS `attack`, toNullable(round(100 * JSONExtractFloat(b, 'options', 'drop', 'hit') / JSONExtractFloat(b, 'options', 'drop', 'episodes'))) AS `drop` FROM (SELECT run, ts, b FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'bench' AND 1 ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) WHERE NOT startsWith(run, 'ltp') ORDER BY ts DESC LIMIT 1 BY run) ORDER BY played DESC"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Kill confirms measured in the game",
+      "description": "Foe % from which the combo kills whatever the DI (SMA-28): Fox light, Mario middle, Ganondorf heavy. true: combo on every try; di_dependent: some DI escapes; conditional: only around some %. No SDI tested. A property of Terry, not of a model.",
+      "id": 19,
+      "gridPos": {
+        "x": 0,
+        "y": 108,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "confirm"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "verdict"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "verdict"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "not_true": {
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT JSONExtractString(b, 'confirm') AS confirm, JSONExtractString(b, 'verdict') AS verdict, nullIf(JSONExtractFloat(b, 'ko_pct', 'centre', 'fox'), 0) AS `centre fox`, nullIf(JSONExtractFloat(b, 'ko_pct', 'centre', 'mario'), 0) AS `centre mario`, nullIf(JSONExtractFloat(b, 'ko_pct', 'centre', 'ganon'), 0) AS `centre ganon`, nullIf(JSONExtractFloat(b, 'ko_pct', 'edge', 'fox'), 0) AS `edge fox`, nullIf(JSONExtractFloat(b, 'ko_pct', 'edge', 'mario'), 0) AS `edge mario`, nullIf(JSONExtractFloat(b, 'ko_pct', 'edge', 'ganon'), 0) AS `edge ganon`, JSONExtractString(b, 'note') AS note FROM (SELECT b FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'kill_confirm' AND 1 ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) ORDER BY ts DESC LIMIT 1 BY JSONExtractString(b, 'confirm')) ORDER BY verdict != 'true', verdict, confirm"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Training: PPO rollouts, one line per run (not comparable with the evals above)",
+      "id": 20,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 117,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "trend",
+      "title": "Win rate by matches played",
+      "description": "PPO rollouts, drills left out, one point per 50 matches, all time. The network samples its moves to explore, so this is lower than its real strength.",
+      "id": 21,
+      "gridPos": {
+        "x": 0,
+        "y": 118,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "showPoints": "always",
+            "pointSize": 5,
+            "spanNulls": true
+          },
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "x\\run"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "matches played"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(?!x)/"
+            },
+            "properties": [
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "x\\run",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "run",
+            "rowField": "x",
+            "valueField": "value",
+            "emptyValue": "null"
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "x\\run",
+                "destinationType": "number"
+              }
+            ]
+          }
+        }
+      ],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT run, x, round(100 * avg(won), 1) AS value FROM (SELECT substring(run, 7) AS run, won, toInt64(50 * intDiv(row_number() OVER (PARTITION BY run ORDER BY ts) + 49, 50)) AS x FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND multiIf(LogAttributes['bot.run'] = '' OR match(LogAttributes['bot.run'], 'drill|probe|check|smoke|debug|^progress-|^stackmac-|-rep$') OR LogAttributes['bot.mode'] IN ('versus', 'showcase', 'train'), 'other', match(LogAttributes['bot.run'], '^nn-(rl|ppo)-'), 'training', startsWith(LogAttributes['bot.run'], 'nn-paired-'), 'paired', startsWith(LogAttributes['bot.run'], 'nn-'), 'other', 'reference') = 'training' AND LogAttributes['bot.run'] != 'nn-rl-smoke' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)))) GROUP BY run, x HAVING count() >= 20 ORDER BY x, run"
+        }
+      ]
+    },
+    {
+      "type": "trend",
+      "title": "Mean return by PPO update",
+      "description": "Mean over 5 updates, all time. The reward and the drills differ between runs: compare the slope, not the level.",
+      "id": 22,
+      "gridPos": {
+        "x": 12,
+        "y": 118,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "showPoints": "always",
+            "pointSize": 5,
+            "spanNulls": true
+          },
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "x\\run"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "update"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(?!x)/"
+            },
+            "properties": []
+          }
+        ]
+      },
+      "options": {
+        "xField": "x\\run",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "run",
+            "rowField": "x",
+            "valueField": "value",
+            "emptyValue": "null"
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "x\\run",
+                "destinationType": "number"
+              }
+            ]
+          }
+        }
+      ],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT run, toInt64(5 * intDiv(n + 4, 5)) AS x, round(avg(JSONExtract(last, 'mean_return', 'Nullable(Float64)')), 3) AS value FROM (SELECT substring(run, 8) AS run, toInt64(JSONExtract(b, 'update', 'Nullable(Float64)')) AS n, argMax(b, ts) AS last, max(ts) AS at FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'rl_update' AND LogAttributes['bot.run'] != 'nn-ppo-smoke' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) GROUP BY run, n) GROUP BY run, x ORDER BY x, run"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "PPO updates per day",
+      "description": "Training speed: how many times the network was updated each day.",
+      "id": 23,
+      "gridPos": {
+        "x": 0,
+        "y": 127,
+        "w": 10,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 70,
+            "pointSize": 7,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "displayName": "${__field.labels.name}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT toStartOfDay(ts, 'Europe/Paris') AS time, substring(run, 8) AS name, toFloat64(count()) AS updates FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'rl_update' AND $__timeFilter(Timestamp) AND LogAttributes['bot.run'] != 'nn-ppo-smoke' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) GROUP BY time, name ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "PPO runs",
+      "description": "All time, drills left out of the matches. first and last: win rate over the first and last 100 matches.",
+      "id": 24,
+      "gridPos": {
+        "x": 10,
+        "y": 127,
+        "w": 14,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "run"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "started"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "first 100"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "first 100"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last 100"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "last 100"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT u.run AS run, started, updates, round(updates / greatest(dateDiff('second', started, last_update) / 86400, 0.04), 1) AS `updates / day`, n AS matches, round(100 * first) AS `first 100`, round(100 * latest) AS `last 100` FROM (SELECT run, count() AS updates, min(at) AS started, max(at) AS last_update FROM (SELECT substring(run, 8) AS run, toInt64(JSONExtract(b, 'update', 'Nullable(Float64)')) AS n, argMax(b, ts) AS last, max(ts) AS at FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'rl_update' AND LogAttributes['bot.run'] != 'nn-ppo-smoke' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) GROUP BY run, n) GROUP BY run) AS u LEFT JOIN (SELECT run, count() AS n, avgIf(won, i <= 100) AS first, avgIf(won, j <= 100) AS latest FROM (SELECT substring(run, 7) AS run, won, row_number() OVER (PARTITION BY run ORDER BY ts) AS i, row_number() OVER (PARTITION BY run ORDER BY ts DESC) AS j FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND multiIf(LogAttributes['bot.run'] = '' OR match(LogAttributes['bot.run'], 'drill|probe|check|smoke|debug|^progress-|^stackmac-|-rep$') OR LogAttributes['bot.mode'] IN ('versus', 'showcase', 'train'), 'other', match(LogAttributes['bot.run'], '^nn-(rl|ppo)-'), 'training', startsWith(LogAttributes['bot.run'], 'nn-paired-'), 'paired', startsWith(LogAttributes['bot.run'], 'nn-'), 'other', 'reference') = 'training' AND LogAttributes['bot.run'] != 'nn-rl-smoke' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)))) GROUP BY run) AS m ON m.run = u.run ORDER BY started DESC"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Reference: the rule bot, frozen since 1 January",
+      "id": 25,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 135,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Rule-bot variants",
+      "description": "Rule bot (TerryBot), one point per variant that played the 12 fixed matchups, 40 matches or more. Evidence for a rule, not a model: kept apart from the ladder. Placed at the end of the run.",
+      "id": 26,
+      "gridPos": {
+        "x": 0,
+        "y": 136,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "points",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "pointSize": 7,
+            "showPoints": "always",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "displayName": "${__field.name}",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT ended AS time, round(100 * rate, 1) AS `win rate` FROM (SELECT run, max(ts) AS ended, count() AS n, sum(won) AS wins, avg(won) AS rate, avg(stocks_lost) AS lost FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND multiIf(LogAttributes['bot.run'] = '' OR match(LogAttributes['bot.run'], 'drill|probe|check|smoke|debug|^progress-|^stackmac-|-rep$') OR LogAttributes['bot.mode'] IN ('versus', 'showcase', 'train'), 'other', match(LogAttributes['bot.run'], '^nn-(rl|ppo)-'), 'training', startsWith(LogAttributes['bot.run'], 'nn-paired-'), 'paired', startsWith(LogAttributes['bot.run'], 'nn-'), 'other', 'reference') = 'reference' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) WHERE concat(opponent, '|', stage) IN ('mario|battle_field', 'fox|end', 'cloud|battle_field_s', 'pikachu|battle_field', 'mario|end', 'fox|battle_field_s', 'cloud|battle_field', 'pikachu|end', 'mario|battle_field_s', 'fox|battle_field', 'cloud|end', 'pikachu|battle_field_s')) GROUP BY run HAVING n >= 40 AND uniqExact(opponent, stage) = 12) WHERE $__timeFilter(ended) ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Rule-bot variants, by run",
+      "description": "Rule bot (TerryBot), one point per variant that played the 12 fixed matchups, 40 matches or more. Evidence for a rule, not a model: kept apart from the ladder. ",
+      "id": 27,
+      "gridPos": {
+        "x": 12,
+        "y": 136,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "run"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ended"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "matches"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "wins"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rate"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "win rate"
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT run, ended, n AS matches, wins, round(100 * rate) AS rate, round(lost, 2) AS `stocks lost` FROM (SELECT run, max(ts) AS ended, count() AS n, sum(won) AS wins, avg(won) AS rate, avg(stocks_lost) AS lost FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND multiIf(LogAttributes['bot.run'] = '' OR match(LogAttributes['bot.run'], 'drill|probe|check|smoke|debug|^progress-|^stackmac-|-rep$') OR LogAttributes['bot.mode'] IN ('versus', 'showcase', 'train'), 'other', match(LogAttributes['bot.run'], '^nn-(rl|ppo)-'), 'training', startsWith(LogAttributes['bot.run'], 'nn-paired-'), 'paired', startsWith(LogAttributes['bot.run'], 'nn-'), 'other', 'reference') = 'reference' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) WHERE concat(opponent, '|', stage) IN ('mario|battle_field', 'fox|end', 'cloud|battle_field_s', 'pikachu|battle_field', 'mario|end', 'fox|battle_field_s', 'cloud|battle_field', 'pikachu|end', 'mario|battle_field_s', 'fox|battle_field', 'cloud|end', 'pikachu|battle_field_s')) GROUP BY run HAVING n >= 40 AND uniqExact(opponent, stage) = 12) ORDER BY ended DESC"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Compute",
+      "id": 28,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 144,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Matches per day",
+      "description": "Every match played, all kinds, drills of a rollout included.",
+      "id": 29,
+      "gridPos": {
+        "x": 0,
+        "y": 145,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 70,
+            "pointSize": 7,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "displayName": "${__field.labels.name}"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "StackMac"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bazzite"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Matcha"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT toStartOfDay(ts, 'Europe/Paris') AS time, host AS name, toFloat64(count()) AS matches FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) GROUP BY time, name ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Matches per hour while playing",
+      "description": "Matches over the 10-minute slots where at least one match ended, per day. Depends on the match length and on how many games run at once.",
+      "id": 30,
+      "gridPos": {
+        "x": 8,
+        "y": 145,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 7,
+            "showPoints": "always",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "displayName": "${__field.labels.name}"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "StackMac"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bazzite"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Matcha"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT toStartOfDay(ts, 'Europe/Paris') AS time, host AS name, round(6 * count() / uniqExact(toStartOfInterval(ts, INTERVAL 10 MINUTE)), 1) AS rate FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) GROUP BY time, name ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Game speed",
+      "description": "Median frames per second of a match, per day; the game runs at 60 in real time. Dashed line: real time.",
+      "id": 31,
+      "gridPos": {
+        "x": 16,
+        "y": 145,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 7,
+            "showPoints": "always",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "displayName": "${__field.labels.name}",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 60
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "StackMac"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bazzite"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Matcha"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT toStartOfDay(ts, 'Europe/Paris') AS time, host AS name, round(median(JSONExtract(b, 'fps', 'Nullable(Float64)'))) AS fps FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) GROUP BY time, name ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Occupancy per day",
+      "description": "Share of the reported minutes when the machine was working. Before 1 January 10:11: estimated from its state. Minutes without a report (machine off) do not count here.",
+      "id": 32,
+      "gridPos": {
+        "x": 0,
+        "y": 153,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 7,
+            "showPoints": "always",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "displayName": "${__field.labels.name}",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "StackMac"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bazzite"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Matcha"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT toStartOfDay(ts, 'Europe/Paris') AS time, host AS name, round(100 * avg(ifNull(JSONExtract(b, 'busy', 'Nullable(Float64)'), toFloat64(JSONExtractString(b, 'state') = 'running' OR JSONExtract(b, 'games', 'Nullable(Float64)') > 0))), 1) AS occupied FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) GROUP BY time, name ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Machines",
+      "description": "Over the time range. reported: minutes with a report, in hours.",
+      "id": 33,
+      "gridPos": {
+        "x": 12,
+        "y": 153,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "hours played"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "game hours"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "occupied"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "occupied"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 60
+                    },
+                    {
+                      "color": "green",
+                      "value": 85
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT m.host AS machine, m.n AS matches, m.days AS `days active`, round(m.h) AS `hours played`, round(s.occupied) AS occupied, round(s.hours) AS reported FROM (SELECT host, count() AS n, uniqExact(toStartOfDay(ts, 'Europe/Paris')) AS days, sum(JSONExtract(b, 'seconds', 'Nullable(Float64)')) / 3600 AS h FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) GROUP BY host) AS m LEFT JOIN (SELECT host, toNullable(100 * avg(ifNull(JSONExtract(b, 'busy', 'Nullable(Float64)'), toFloat64(JSONExtractString(b, 'state') = 'running' OR JSONExtract(b, 'games', 'Nullable(Float64)') > 0)))) AS occupied, toNullable(count() / 60) AS hours FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND $__timeFilter(Timestamp) ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)) GROUP BY host) AS s ON s.host = m.host ORDER BY matches DESC"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Records, since the first match",
+      "id": 34,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 160,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Hall of fame",
+      "description": "All real matches against CPUs, every bot; drills, checks and smoke tests left out.",
+      "id": 35,
+      "gridPos": {
+        "x": 0,
+        "y": 161,
+        "w": 16,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "record"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 220
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "value"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "who"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 270
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "result"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "at"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT * EXCEPT (rank) FROM (SELECT * FROM (SELECT 0 AS rank, 'Longest true combo' AS record, concat(toString(combo_longest), ' attacks') AS value, concat(replaceRegexpOne(run, '^nn-', ''), ' vs ', opponent) AS who, stage, result, ts AS at FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND LogAttributes['bot.mode'] != 'versus' AND NOT match(LogAttributes['bot.run'], 'drill|debug|smoke|check|r4') AND JSONExtractString(Body, 'reason') = 'stocks' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) WHERE 1 ORDER BY combo_longest DESC, ts LIMIT 1) UNION ALL SELECT * FROM (SELECT 1 AS rank, 'Fastest win (2 stocks)' AS record, concat(toString(round(seconds, 1)), ' s') AS value, concat(replaceRegexpOne(run, '^nn-', ''), ' vs ', opponent) AS who, stage, result, ts AS at FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND LogAttributes['bot.mode'] != 'versus' AND NOT match(LogAttributes['bot.run'], 'drill|debug|smoke|check|r4') AND JSONExtractString(Body, 'reason') = 'stocks' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) WHERE won AND stocks_taken = 2 ORDER BY seconds, ts LIMIT 1) UNION ALL SELECT * FROM (SELECT 2 AS rank, 'Cleanest win (damage taken)' AS record, concat(toString(round(damage_taken)), ' %') AS value, concat(replaceRegexpOne(run, '^nn-', ''), ' vs ', opponent) AS who, stage, result, ts AS at FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND LogAttributes['bot.mode'] != 'versus' AND NOT match(LogAttributes['bot.run'], 'drill|debug|smoke|check|r4') AND JSONExtractString(Body, 'reason') = 'stocks' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) WHERE won AND stocks_taken = 2 AND stocks_lost = 0 ORDER BY damage_taken, ts LIMIT 1) UNION ALL SELECT * FROM (SELECT 3 AS rank, 'Most damage in a match' AS record, concat(toString(round(damage_dealt)), ' %') AS value, concat(replaceRegexpOne(run, '^nn-', ''), ' vs ', opponent) AS who, stage, result, ts AS at FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND LogAttributes['bot.mode'] != 'versus' AND NOT match(LogAttributes['bot.run'], 'drill|debug|smoke|check|r4') AND JSONExtractString(Body, 'reason') = 'stocks' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) WHERE stocks_taken <= 2 ORDER BY damage_dealt DESC, ts LIMIT 1) UNION ALL SELECT * FROM (SELECT 4 AS rank, 'Most combo kills in a match' AS record, toString(kills_from_combo) AS value, concat(replaceRegexpOne(run, '^nn-', ''), ' vs ', opponent) AS who, stage, result, ts AS at FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND LogAttributes['bot.mode'] != 'versus' AND NOT match(LogAttributes['bot.run'], 'drill|debug|smoke|check|r4') AND JSONExtractString(Body, 'reason') = 'stocks' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) WHERE stocks_taken <= 2 ORDER BY kills_from_combo DESC, seconds LIMIT 1) UNION ALL SELECT * FROM (SELECT 5 AS rank, 'Longest match' AS record, concat(toString(round(seconds)), ' s') AS value, concat(replaceRegexpOne(run, '^nn-', ''), ' vs ', opponent) AS who, stage, result, ts AS at FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND LogAttributes['bot.mode'] != 'versus' AND NOT match(LogAttributes['bot.run'], 'drill|debug|smoke|check|r4') AND JSONExtractString(Body, 'reason') = 'stocks' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) WHERE 1 ORDER BY seconds DESC, ts LIMIT 1)) ORDER BY rank"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Longest win streak in training",
+      "description": "PPO rollouts, in a row within a run, drills left out.",
+      "id": 36,
+      "gridPos": {
+        "x": 16,
+        "y": 161,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT max(arrayMax(arrayMap(x -> length(x), splitByChar('0', results)))) AS value FROM (SELECT arrayStringConcat(groupArray(toString(won))) AS results FROM (SELECT * FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND multiIf(LogAttributes['bot.run'] = '' OR match(LogAttributes['bot.run'], 'drill|probe|check|smoke|debug|^progress-|^stackmac-|-rep$') OR LogAttributes['bot.mode'] IN ('versus', 'showcase', 'train'), 'other', match(LogAttributes['bot.run'], '^nn-(rl|ppo)-'), 'training', startsWith(LogAttributes['bot.run'], 'nn-paired-'), 'paired', startsWith(LogAttributes['bot.run'], 'nn-'), 'other', 'reference') = 'training' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body))) ORDER BY run, ts) GROUP BY run)"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Matches played",
+      "description": "All real matches against CPUs, every bot; drills, checks and smoke tests left out.",
+      "id": 37,
+      "gridPos": {
+        "x": 20,
+        "y": 161,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT count() AS value FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND LogAttributes['bot.mode'] != 'versus' AND NOT match(LogAttributes['bot.run'], 'drill|debug|smoke|check|r4') AND JSONExtractString(Body, 'reason') = 'stocks' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)))"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "KOs scored",
+      "description": "All real matches against CPUs, every bot; drills, checks and smoke tests left out.",
+      "id": 38,
+      "gridPos": {
+        "x": 16,
+        "y": 165,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT sum(stocks_taken) AS value FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND LogAttributes['bot.mode'] != 'versus' AND NOT match(LogAttributes['bot.run'], 'drill|debug|smoke|check|r4') AND JSONExtractString(Body, 'reason') = 'stocks' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)))"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Game time",
+      "description": "All real matches against CPUs, every bot; drills, checks and smoke tests left out.",
+      "id": 39,
+      "gridPos": {
+        "x": 20,
+        "y": 165,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: days",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "transformations": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT round(sum(seconds) / 86400, 1) AS value FROM (SELECT ts, host, run, JSONExtractString(b, 'opponent') AS opponent, JSONExtractString(b, 'stage') AS stage, JSONExtractString(b, 'result') AS result, JSONExtractString(b, 'reason') AS reason, result = 'win' AS won, JSONExtract(b, 'seconds', 'Nullable(Float64)') AS seconds, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS stocks_taken, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS stocks_lost, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS damage_dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS damage_taken, JSONExtract(b, 'fps', 'Nullable(Float64)') AS fps, JSONExtract(b, 'combos', 'Nullable(Float64)') AS combos, JSONExtract(b, 'combo_hits_avg', 'Nullable(Float64)') AS combo_hits_avg, JSONExtract(b, 'damage_per_opening', 'Nullable(Float64)') AS damage_per_opening, JSONExtract(b, 'combo_longest', 'Nullable(Float64)') AS combo_longest, JSONExtract(b, 'kills_from_combo', 'Nullable(Float64)') AS kills_from_combo, JSONExtract(b, 'techs_ok', 'Nullable(Float64)') AS techs_ok FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run, LogAttributes['bot.mode'] AS mode FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND JSONExtractString(Body, 'result') IN ('win', 'loss', 'draw') AND LogAttributes['bot.mode'] != 'versus' AND NOT match(LogAttributes['bot.run'], 'drill|debug|smoke|check|r4') AND JSONExtractString(Body, 'reason') = 'stocks' ORDER BY Timestamp LIMIT 1 BY cityHash64(Body)))"
+        }
+      ]
+    }
+  ]
+}
