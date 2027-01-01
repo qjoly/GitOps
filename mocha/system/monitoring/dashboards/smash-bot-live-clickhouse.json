@@ -418,7 +418,7 @@
     {
       "type": "table",
       "title": "Machines",
-      "description": "Age of the newest result file: matches, traces, models or clips; telemetry heartbeats do not count. Latest report of the machine (one per minute), whatever the time range.",
+      "description": "plays: what the current job measures; win rates of different kinds do not compare. Age of the newest result file: matches, traces, models or clips; telemetry heartbeats do not count. Latest report of the machine (one per minute), whatever the time range.",
       "id": 6,
       "gridPos": {
         "x": 0,
@@ -533,6 +533,49 @@
                       "STALLED": {
                         "color": "red",
                         "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "plays"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "reference": {
+                        "text": "rule bot",
+                        "color": "blue",
+                        "index": 0
+                      },
+                      "training": {
+                        "text": "PPO training",
+                        "color": "purple",
+                        "index": 1
+                      },
+                      "paired": {
+                        "text": "paired eval",
+                        "color": "orange",
+                        "index": 2
                       }
                     }
                   }
@@ -734,7 +777,7 @@
           "editorType": "sql",
           "format": 1,
           "queryType": "table",
-          "rawSql": "SELECT host AS machine, if(dateDiff('second', ts, now64(9)) > 180, 'unreachable', JSONExtractString(b, 'state')) AS state, if(state = 'unreachable', concat('no report for ', toString(intDiv(dateDiff('second', ts, now64(9)), 60)), ' min'), JSONExtractString(b, 'reason')) AS reason, if(JSONExtract(b, 'stalled', 'Nullable(Float64)') = 1, 'STALLED', 'ok') AS flag, JSONExtractString(b, 'job') AS job, if(JSONExtract(b, 'done', 'Nullable(Float64)') IS NULL, '', concat(toString(toInt64(JSONExtract(b, 'done', 'Nullable(Float64)'))), if(JSONExtract(b, 'total', 'Nullable(Float64)') IS NULL, '', concat('/', toString(toInt64(JSONExtract(b, 'total', 'Nullable(Float64)'))))))) AS matches, round(100 * JSONExtract(b, 'done', 'Nullable(Float64)') / nullIf(JSONExtract(b, 'total', 'Nullable(Float64)'), 0)) AS progress, JSONExtract(b, 'eta_s', 'Nullable(Float64)') AS eta, JSONExtract(b, 'newest_age_s', 'Nullable(Float64)') + dateDiff('second', ts, now64(9)) AS newest_result, JSONExtract(b, 'games', 'Nullable(Float64)') AS ssbu, dateDiff('second', ts, now64(9)) AS report FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host) ORDER BY machine"
+          "rawSql": "SELECT host AS machine, if(dateDiff('second', ts, now64(9)) > 180, 'unreachable', JSONExtractString(b, 'state')) AS state, if(state = 'unreachable', concat('no report for ', toString(intDiv(dateDiff('second', ts, now64(9)), 60)), ' min'), JSONExtractString(b, 'reason')) AS reason, if(JSONExtract(b, 'stalled', 'Nullable(Float64)') = 1, 'STALLED', 'ok') AS flag, multiIf(JSONExtractString(b, 'job') = '', '', startsWith(JSONExtractString(b, 'job'), 'eval-paired '), 'paired', match(JSONExtractString(b, 'job'), '\\\\.(sh|py)'), 'other', multiIf(splitByChar(' ', JSONExtractString(b, 'job'))[1] = '' OR match(splitByChar(' ', JSONExtractString(b, 'job'))[1], 'drill|probe|check|smoke|debug|^progress-|^stackmac-|-rep$') OR '' IN ('versus', 'showcase', 'train'), 'other', match(splitByChar(' ', JSONExtractString(b, 'job'))[1], '^nn-(rl|ppo)-'), 'training', startsWith(splitByChar(' ', JSONExtractString(b, 'job'))[1], 'nn-paired-'), 'paired', startsWith(splitByChar(' ', JSONExtractString(b, 'job'))[1], 'nn-'), 'other', 'reference')) AS plays, JSONExtractString(b, 'job') AS job, if(JSONExtract(b, 'done', 'Nullable(Float64)') IS NULL, '', concat(toString(toInt64(JSONExtract(b, 'done', 'Nullable(Float64)'))), if(JSONExtract(b, 'total', 'Nullable(Float64)') IS NULL, '', concat('/', toString(toInt64(JSONExtract(b, 'total', 'Nullable(Float64)'))))))) AS matches, round(100 * JSONExtract(b, 'done', 'Nullable(Float64)') / nullIf(JSONExtract(b, 'total', 'Nullable(Float64)'), 0)) AS progress, JSONExtract(b, 'eta_s', 'Nullable(Float64)') AS eta, JSONExtract(b, 'newest_age_s', 'Nullable(Float64)') + dateDiff('second', ts, now64(9)) AS newest_result, JSONExtract(b, 'games', 'Nullable(Float64)') AS ssbu, dateDiff('second', ts, now64(9)) AS report FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'status' AND Timestamp > now() - INTERVAL 7 DAY) ORDER BY ts DESC LIMIT 1 BY host) ORDER BY machine"
         }
       ]
     },
@@ -1776,7 +1819,7 @@
     },
     {
       "type": "table",
-      "title": "PPO runs",
+      "title": "PPO runs (training win rates)",
       "description": "learner.json and learner.log. One update is 8 episodes, so read win_rate_10 (last 10 updates). paused_for: age of the PAUSE file. Latest report of the machine (one per minute), whatever the time range.",
       "id": 19,
       "gridPos": {
@@ -2118,7 +2161,7 @@
     },
     {
       "type": "row",
-      "title": "Win rate",
+      "title": "Win rate - Reference: rule bot",
       "id": 21,
       "collapsed": false,
       "gridPos": {
@@ -2131,14 +2174,14 @@
     },
     {
       "type": "table",
-      "title": "Win rate per job",
-      "description": "From the result log of each job, and live telemetry for the running one. last_n: the last ${n} matches. Latest report of the machine (one per minute), whatever the time range.",
+      "title": "Rule bot: win rate per run",
+      "description": "Rule bot (TerryBot and its variants), no neural network. Drills, probes, checks and tuner candidates are left out. last_n: the last ${n} matches. Last 7 days, whatever the time range.",
       "id": 22,
       "gridPos": {
         "x": 0,
         "y": 43,
         "w": 12,
-        "h": 9
+        "h": 8
       },
       "datasource": {
         "type": "grafana-clickhouse-datasource",
@@ -2167,12 +2210,203 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "matches"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win_rate"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_n"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_match"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT run, host AS machine, count() AS matches, round(100 * avg(result = 'win'), 1) AS win_rate, round(100 * countIf(result = 'win' AND rn <= ${n}) / countIf(rn <= ${n}), 1) AS last_n, max(ts) AS last_match FROM (SELECT *, row_number() OVER (PARTITION BY host, run ORDER BY ts DESC) AS rn FROM (SELECT Timestamp AS ts, host, run, JSONExtractString(b, 'result') AS result, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS taken, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS won, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS lost FROM (SELECT Timestamp, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND Timestamp > now() - INTERVAL 7 DAY AND multiIf(LogAttributes['bot.run'] = '' OR match(LogAttributes['bot.run'], 'drill|probe|check|smoke|debug|^progress-|^stackmac-|-rep$') OR LogAttributes['bot.mode'] IN ('versus', 'showcase', 'train'), 'other', match(LogAttributes['bot.run'], '^nn-(rl|ppo)-'), 'training', startsWith(LogAttributes['bot.run'], 'nn-paired-'), 'paired', startsWith(LogAttributes['bot.run'], 'nn-'), 'other', 'reference') = 'reference' LIMIT 1 BY cityHash64(Body)))) GROUP BY run, machine ORDER BY last_match DESC"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Rule bot: win rate per job",
+      "description": "Win rate of each job, from its result log; live telemetry for the running one. Latest report of the machine (one per minute), whatever the time range.",
+      "id": 23,
+      "gridPos": {
+        "x": 12,
+        "y": 43,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "machine"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "state"
             },
             "properties": [
               {
                 "id": "custom.width",
-                "value": 90
+                "value": 80
               },
               {
                 "id": "mappings",
@@ -2232,7 +2466,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 80
+                "value": 75
               }
             ]
           },
@@ -2244,63 +2478,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 120
-              },
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "red",
-                      "value": null
-                    },
-                    {
-                      "color": "orange",
-                      "value": 40
-                    },
-                    {
-                      "color": "green",
-                      "value": 55
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "gauge",
-                  "mode": "basic",
-                  "valueDisplayMode": "text"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "last_n"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 120
+                "value": 110
               },
               {
                 "id": "unit",
@@ -2356,7 +2534,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 160
+                "value": 155
               }
             ]
           }
@@ -2376,20 +2554,20 @@
           "editorType": "sql",
           "format": 1,
           "queryType": "table",
-          "rawSql": "SELECT host AS machine, job, state, length(results) AS matches, round(100 * countSubstrings(results, 'W') / nullIf(length(results), 0), 1) AS win_rate, round(100 * countSubstrings(right(results, ${n}), 'W') / nullIf(length(right(results, ${n})), 0), 1) AS last_n, parseDateTimeBestEffortOrNull(JSONExtractString(j, 'end')) AS ended FROM (SELECT host, ts, n, j, JSONExtractString(j, 'state') AS state, JSONExtractString(j, 'label') AS job, JSONExtractString(j, 'line') AS line, JSONExtractString(j, 'results') AS results FROM (SELECT host, ts, n, j FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'jobs' AND Timestamp > now() - INTERVAL 2 DAY) ORDER BY ts DESC LIMIT 1 BY host) ARRAY JOIN JSONExtractArrayRaw(b, 'jobs') AS j, arrayEnumerate(JSONExtractArrayRaw(b, 'jobs')) AS n)) WHERE results != '' ORDER BY state = 'running' DESC, ended DESC"
+          "rawSql": "SELECT host AS machine, job, state, length(results) AS matches, round(100 * countSubstrings(results, 'W') / nullIf(length(results), 0), 1) AS win_rate, parseDateTimeBestEffortOrNull(JSONExtractString(j, 'end')) AS ended FROM (SELECT host, ts, n, j, JSONExtractString(j, 'state') AS state, JSONExtractString(j, 'label') AS job, JSONExtractString(j, 'line') AS line, JSONExtractString(j, 'results') AS results FROM (SELECT host, ts, n, j FROM (SELECT * FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'jobs' AND Timestamp > now() - INTERVAL 2 DAY) ORDER BY ts DESC LIMIT 1 BY host) ARRAY JOIN JSONExtractArrayRaw(b, 'jobs') AS j, arrayEnumerate(JSONExtractArrayRaw(b, 'jobs')) AS n)) WHERE results != '' AND multiIf(job = '', '', startsWith(job, 'eval-paired '), 'paired', match(job, '\\\\.(sh|py)'), 'other', multiIf(splitByChar(' ', job)[1] = '' OR match(splitByChar(' ', job)[1], 'drill|probe|check|smoke|debug|^progress-|^stackmac-|-rep$') OR '' IN ('versus', 'showcase', 'train'), 'other', match(splitByChar(' ', job)[1], '^nn-(rl|ppo)-'), 'training', startsWith(splitByChar(' ', job)[1], 'nn-paired-'), 'paired', startsWith(splitByChar(' ', job)[1], 'nn-'), 'other', 'reference')) = 'reference' ORDER BY state = 'running' DESC, ended DESC"
         }
       ]
     },
     {
       "type": "timeseries",
-      "title": "Rolling win rate",
-      "description": "Win rate over the last ${n} matches, per machine and run, from the match telemetry.",
-      "id": 23,
+      "title": "Rule bot: rolling win rate",
+      "description": "Rule bot (TerryBot and its variants), no neural network. Drills, probes, checks and tuner candidates are left out. Win rate over the last ${n} matches of each machine and run.",
+      "id": 24,
       "gridPos": {
-        "x": 12,
-        "y": 43,
-        "w": 12,
-        "h": 9
+        "x": 0,
+        "y": 51,
+        "w": 24,
+        "h": 7
       },
       "datasource": {
         "type": "grafana-clickhouse-datasource",
@@ -2431,18 +2609,425 @@
           "editorType": "sql",
           "format": 0,
           "queryType": "timeseries",
-          "rawSql": "SELECT time, concat(host, ' ', run) AS name, wr FROM (SELECT ts AS time, host, JSONExtractString(b, 'run') AS run, round(100 * avg(JSONExtractString(b, 'result') = 'win') OVER w, 1) AS wr, count() OVER w AS seen FROM (SELECT Timestamp AS ts, Body AS b, LogAttributes['bot.host'] AS host FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND $__timeFilter(Timestamp) LIMIT 1 BY cityHash64(Body)) WINDOW w AS (PARTITION BY host, JSONExtractString(b, 'run') ORDER BY ts ROWS BETWEEN ${n} - 1 PRECEDING AND CURRENT ROW)) WHERE seen >= 10 ORDER BY time"
+          "rawSql": "SELECT time, concat(host, ' ', run) AS name, wr FROM (SELECT ts AS time, host, run, round(100 * avg(result = 'win') OVER w, 1) AS wr, count() OVER w AS seen FROM (SELECT Timestamp AS ts, host, run, JSONExtractString(b, 'result') AS result, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS taken, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS won, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS lost FROM (SELECT Timestamp, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND $__timeFilter(Timestamp) AND multiIf(LogAttributes['bot.run'] = '' OR match(LogAttributes['bot.run'], 'drill|probe|check|smoke|debug|^progress-|^stackmac-|-rep$') OR LogAttributes['bot.mode'] IN ('versus', 'showcase', 'train'), 'other', match(LogAttributes['bot.run'], '^nn-(rl|ppo)-'), 'training', startsWith(LogAttributes['bot.run'], 'nn-paired-'), 'paired', startsWith(LogAttributes['bot.run'], 'nn-'), 'other', 'reference') = 'reference' LIMIT 1 BY cityHash64(Body))) WINDOW w AS (PARTITION BY host, run ORDER BY ts ROWS BETWEEN ${n} - 1 PRECEDING AND CURRENT ROW)) WHERE seen >= 10 ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Win rate - Training: PPO rollouts",
+      "id": 25,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 58,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "PPO training: win rate per run",
+      "description": "PPO rollouts (nn-rl-*), without the drills mixed into them. The network samples its moves to explore, so this is not its real strength: read the paired evals for that. last_n: the last ${n} matches. Last 7 days, whatever the time range.",
+      "id": 26,
+      "gridPos": {
+        "x": 0,
+        "y": 59,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "machine"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "matches"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win_rate"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_n"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_match"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT run, host AS machine, count() AS matches, round(100 * avg(result = 'win'), 1) AS win_rate, round(100 * countIf(result = 'win' AND rn <= ${n}) / countIf(rn <= ${n}), 1) AS last_n, max(ts) AS last_match FROM (SELECT *, row_number() OVER (PARTITION BY host, run ORDER BY ts DESC) AS rn FROM (SELECT Timestamp AS ts, host, run, JSONExtractString(b, 'result') AS result, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS taken, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS won, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS lost FROM (SELECT Timestamp, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND Timestamp > now() - INTERVAL 7 DAY AND multiIf(LogAttributes['bot.run'] = '' OR match(LogAttributes['bot.run'], 'drill|probe|check|smoke|debug|^progress-|^stackmac-|-rep$') OR LogAttributes['bot.mode'] IN ('versus', 'showcase', 'train'), 'other', match(LogAttributes['bot.run'], '^nn-(rl|ppo)-'), 'training', startsWith(LogAttributes['bot.run'], 'nn-paired-'), 'paired', startsWith(LogAttributes['bot.run'], 'nn-'), 'other', 'reference') = 'training' LIMIT 1 BY cityHash64(Body)))) GROUP BY run, machine ORDER BY last_match DESC"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "PPO training: rolling win rate",
+      "description": "PPO rollouts (nn-rl-*), without the drills mixed into them. The network samples its moves to explore, so this is not its real strength: read the paired evals for that. Win rate over the last ${n} matches of each machine and run.",
+      "id": 27,
+      "gridPos": {
+        "x": 12,
+        "y": 59,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": 300000
+          },
+          "displayName": "${__field.labels.name}",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT time, concat(host, ' ', run) AS name, wr FROM (SELECT ts AS time, host, run, round(100 * avg(result = 'win') OVER w, 1) AS wr, count() OVER w AS seen FROM (SELECT Timestamp AS ts, host, run, JSONExtractString(b, 'result') AS result, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS taken, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS won, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS lost FROM (SELECT Timestamp, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND $__timeFilter(Timestamp) AND multiIf(LogAttributes['bot.run'] = '' OR match(LogAttributes['bot.run'], 'drill|probe|check|smoke|debug|^progress-|^stackmac-|-rep$') OR LogAttributes['bot.mode'] IN ('versus', 'showcase', 'train'), 'other', match(LogAttributes['bot.run'], '^nn-(rl|ppo)-'), 'training', startsWith(LogAttributes['bot.run'], 'nn-paired-'), 'paired', startsWith(LogAttributes['bot.run'], 'nn-'), 'other', 'reference') = 'training' LIMIT 1 BY cityHash64(Body))) WINDOW w AS (PARTITION BY host, run ORDER BY ts ROWS BETWEEN ${n} - 1 PRECEDING AND CURRENT ROW)) WHERE seen >= 10 ORDER BY time"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Win rate - Paired evals: 48 fixed matches per model",
+      "id": 28,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 67,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Paired evals: win rate per model",
+      "description": "nn-paired-* runs: each model plays the same fixed list of 48 matches. Compare models here only. A model may have played its list on two machines; more than 48 matches means some were replayed. Last 7 days, whatever the time range.",
+      "id": 29,
+      "gridPos": {
+        "x": 0,
+        "y": 68,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "signoz-clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "machines"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "matches"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "win_rate"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 180
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 40
+                    },
+                    {
+                      "color": "green",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_match"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "signoz-clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT substring(run, 11) AS model, arrayStringConcat(arraySort(groupUniqArray(host)), ', ') AS machines, count() AS matches, round(100 * avg(result = 'win'), 1) AS win_rate, sum(won) AS stocks_taken, sum(lost) AS stocks_lost, round(avg(dealt), 1) AS damage_dealt, round(avg(taken), 1) AS damage_taken, max(ts) AS last_match FROM (SELECT Timestamp AS ts, host, run, JSONExtractString(b, 'result') AS result, JSONExtract(b, 'damage_dealt', 'Nullable(Float64)') AS dealt, JSONExtract(b, 'damage_taken', 'Nullable(Float64)') AS taken, JSONExtract(b, 'stocks_taken', 'Nullable(Float64)') AS won, JSONExtract(b, 'stocks_lost', 'Nullable(Float64)') AS lost FROM (SELECT Timestamp, Body AS b, LogAttributes['bot.host'] AS host, LogAttributes['bot.run'] AS run FROM smash.bot_logs WHERE ServiceName = 'smash-bot' AND LogAttributes['bot.type'] = 'match' AND NOT startsWith(JSONExtractString(Body, 'reason'), 'drill') AND Timestamp > now() - INTERVAL 7 DAY AND multiIf(LogAttributes['bot.run'] = '' OR match(LogAttributes['bot.run'], 'drill|probe|check|smoke|debug|^progress-|^stackmac-|-rep$') OR LogAttributes['bot.mode'] IN ('versus', 'showcase', 'train'), 'other', match(LogAttributes['bot.run'], '^nn-(rl|ppo)-'), 'training', startsWith(LogAttributes['bot.run'], 'nn-paired-'), 'paired', startsWith(LogAttributes['bot.run'], 'nn-'), 'other', 'reference') = 'paired' LIMIT 1 BY cityHash64(Body))) GROUP BY model ORDER BY last_match DESC"
         }
       ]
     },
     {
       "type": "row",
       "title": "Bento",
-      "id": 24,
+      "id": 30,
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 52,
+        "y": 77,
         "w": 24,
         "h": 1
       },
@@ -2452,10 +3037,10 @@
       "type": "table",
       "title": "Open issues per session",
       "description": "Open Bento issues by the session that owns them; quentin: his inbox. Read by the Mac once a minute; report is the age of that reading.",
-      "id": 25,
+      "id": 31,
       "gridPos": {
         "x": 0,
-        "y": 53,
+        "y": 78,
         "w": 8,
         "h": 9
       },
@@ -2561,10 +3146,10 @@
       "type": "table",
       "title": "Open issues",
       "description": "Quentin first, then by session. Read by the Mac once a minute; report is the age of that reading.",
-      "id": 26,
+      "id": 32,
       "gridPos": {
         "x": 8,
-        "y": 53,
+        "y": 78,
         "w": 16,
         "h": 9
       },
@@ -2663,11 +3248,11 @@
     {
       "type": "row",
       "title": "Mac mini (orchestrator)",
-      "id": 27,
+      "id": 33,
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 62,
+        "y": 87,
         "w": 24,
         "h": 1
       },
@@ -2677,10 +3262,10 @@
       "type": "stat",
       "title": "Free internal disk",
       "description": "/System/Volumes/Data. Orange under 20 GB, red under 10 GB. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 28,
+      "id": 34,
       "gridPos": {
         "x": 0,
-        "y": 63,
+        "y": 88,
         "w": 6,
         "h": 4
       },
@@ -2748,10 +3333,10 @@
       "type": "stat",
       "title": "Last NAS backup",
       "description": "Age of the smash-bot bundle on the TrueNAS share; last known value when the share is not mounted. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 29,
+      "id": 35,
       "gridPos": {
         "x": 0,
-        "y": 67,
+        "y": 92,
         "w": 6,
         "h": 4
       },
@@ -2818,10 +3403,10 @@
       "type": "stat",
       "title": "NAS share",
       "description": "InfoTech mounted on the Mac; without it backup_to_nas.sh skips. Latest report of the machine (one per minute), whatever the time range.",
-      "id": 30,
+      "id": 36,
       "gridPos": {
         "x": 6,
-        "y": 63,
+        "y": 88,
         "w": 6,
         "h": 4
       },
@@ -2894,10 +3479,10 @@
       "type": "stat",
       "title": "Mac report",
       "description": "Age of the last report of the Mac.",
-      "id": 31,
+      "id": 37,
       "gridPos": {
         "x": 6,
-        "y": 67,
+        "y": 92,
         "w": 6,
         "h": 4
       },
@@ -2965,10 +3550,10 @@
       "type": "timeseries",
       "title": "Free disk",
       "description": "Free space of each machine over the time range (log scale).",
-      "id": 32,
+      "id": 38,
       "gridPos": {
         "x": 12,
-        "y": 63,
+        "y": 88,
         "w": 12,
         "h": 8
       },
