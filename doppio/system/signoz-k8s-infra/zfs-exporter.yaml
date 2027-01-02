@@ -22,7 +22,7 @@ spec:
         - operator: Exists
       containers:
         - name: zfs-exporter
-          image: ghcr.io/pdf/zfs_exporter:v2.5.2
+          image: ghcr.io/pdf/zfs_exporter:v3.1.0
           ports:
             - name: metrics
               containerPort: 9134
